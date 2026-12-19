@@ -196,7 +196,10 @@
         if (!st || !st.pronto) throw new Error('O banco da rede não respondeu a tempo. Tente de novo.');
         if (!st.ok) throw new Error('O banco da rede recusou o acesso (' + (st.http || '?') + '). Confira o monitoramento.');
         var base = String(a.sistema_url || '').replace(/(index\.html|dashboard\.html)?$/, '');
-        var url = tipo === 'portal' ? base + 'index.html#dashboard&suporte=' + a.token : base + 'index.html?hotel=' + encodeURIComponent(hotel) + '#suporte=' + a.token;
+        // Sistema servido pelo endereco unico da Prumo (/sistema/): precisa do codigo da rede
+        var cod = /\/sistema\/$/.test(base) ? await rpc('prumo_rede_codigo', { p_token: S.tk, p_rede: r.rede_id }).catch(function(){ return null; }) : null;
+        var qc = cod ? 'c=' + encodeURIComponent(cod) : '';
+        var url = tipo === 'portal' ? base + 'index.html' + (qc ? '?' + qc : '') + '#dashboard&suporte=' + a.token : base + 'index.html?hotel=' + encodeURIComponent(hotel) + (qc ? '&' + qc : '') + '#suporte=' + a.token;
         if (janela) janela.location.href = url; else location.href = url;
         fecharModal(); carregarMonitor(true);
       } catch (e) {
