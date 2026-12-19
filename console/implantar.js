@@ -1,0 +1,223 @@
+/* Prumo Console: implantacao de uma rede nova, passo a passo.
+   Usa a central: prumo_instalador_*, prumo_rede_publicar, prumo_rede_codigos, prumo_monitor*. */
+(function(){
+  var IMP = { info: null, codigos: {}, monitor: {}, carregando: false };
+
+  // botao no menu, logo depois de Redes
+  var redes = document.querySelector('.nav[data-v="redes"]');
+  var bt = document.createElement('button');
+  bt.className = 'nav'; bt.dataset.v = 'implantar';
+  bt.innerHTML = '<i class="ti ti-rocket" aria-hidden="true"></i> Implantação';
+  if (redes) redes.insertAdjacentElement('afterend', bt);
+  bt.addEventListener('click', function(){
+    S.v = 'implantar';
+    document.querySelectorAll('.nav[data-v]').forEach(function(x){ x.classList.toggle('on', x === bt); });
+    render();
+  });
+  document.querySelectorAll('.nav[data-v]').forEach(function(b){
+    if (b !== bt) b.addEventListener('click', function(){ bt.classList.remove('on'); });
+  });
+
+  var renderAntes = window.render;
+  window.render = function(){
+    if (S.v === 'implantar') { $('vista').innerHTML = vImplantar(); carregarImp(); return; }
+    renderAntes();
+  };
+
+  async function carregarImp(){
+    if (IMP.carregando || !S.tk) return; IMP.carregando = true;
+    try {
+      var R = S.d.redes || [];
+      var res = await Promise.all([
+        rpc('prumo_instalador_info', { p_token: S.tk }),
+        rpc('prumo_monitor', { p_token: S.tk }).catch(function(){ return null; })
+      ].concat(R.map(function(r){ return rpc('prumo_rede_codigos', { p_token: S.tk, p_rede: r.id }).catch(function(){ return null; }); })));
+      IMP.info = res[0];
+      IMP.monitor = {};
+      ((res[1] && res[1].redes) || []).forEach(function(m){ IMP.monitor[m.rede_id] = m; });
+      R.forEach(function(r, i){ IMP.codigos[r.id] = res[2 + i]; });
+    } catch (e) { toast(msgErro(e)); }
+    IMP.carregando = false;
+    if (S.v === 'implantar') $('vista').innerHTML = vImplantar();
+  }
+
+  function refDoUrl(u){ var m = /^https:\/\/([a-z0-9]{20})\.supabase\.co/.exec(u || ''); return m ? m[1] : ''; }
+  function sistemaProprio(r){ return r.sistema_url && r.sistema_url.indexOf('prumo-app.prumo-4cc.workers.dev') < 0 && !(IMP.codigos[r.id] && IMP.codigos[r.id].publicada); }
+
+  function passo(ok, titulo, texto, acoes, atual){
+    var cor = ok ? 'var(--sinal-t)' : (atual ? 'var(--noite)' : 'var(--mut)');
+    var ic = ok ? 'ti-circle-check' : (atual ? 'ti-circle-arrow-right' : 'ti-circle-dashed');
+    return '<li style="display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--s3)">' +
+      '<i class="ti ' + ic + '" aria-hidden="true" style="font-size:22px;color:' + cor + ';margin-top:1px"></i>' +
+      '<div style="flex:1;min-width:0"><b style="font-size:15px">' + esc(titulo) + '</b>' +
+      '<div style="font-size:14px;color:var(--mut);margin-top:2px">' + texto + '</div>' +
+      (acoes ? '<div class="acoes" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">' + acoes + '</div>' : '') + '</div></li>';
+  }
+
+  function vImplantar(){
+    var R = S.d.redes || [], inf = IMP.info;
+    var topo = '<div class="topo"><div><h1>Implantação</h1><p>Do contrato assinado ao hotel usando o sistema: cada rede com os passos na ordem.</p></div>' +
+      '<button class="btn pri" onclick="redeForm()"><i class="ti ti-plus" aria-hidden="true"></i> Nova rede</button></div>';
+    var instal = '<section class="painel"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">' +
+      '<div><h2 style="margin:0">Instalador do banco</h2><p style="font-size:14px;color:var(--mut);margin:6px 0 0">' +
+      (inf && inf.versao ? 'Versão ' + inf.versao + ' de ' + dt(inf.criado_em) + ' · ' + Math.round((inf.bytes || 0) / 1024) + ' KB · gerado a partir de ' + esc(inf.origem || '') :
+        (inf ? 'Nenhuma versão ainda.' : 'Carregando...')) +
+      '</p><p style="font-size:13px;color:var(--mut);margin:4px 0 0">Monta um banco novo igual ao do sistema atual, sem dados. Cada rede recebe chaves próprias e já sai pareada com a central.</p></div>' +
+      '<button class="btn" onclick="impAtualizarInstalador(this)"><i class="ti ti-refresh" aria-hidden="true"></i> Gerar versão nova</button></div></section>';
+
+    var cards = R.map(function(r, i){
+      var c = IMP.codigos[r.id] || {}, m = IMP.monitor[r.id] || {};
+      if (sistemaProprio(r)) {
+        return '<article class="painel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">' + esc(r.nome) + '</h2>' + pillStatus(r.status) + '</div>' +
+          '<p style="font-size:14px;color:var(--mut);margin:8px 0 0">Rede com sistema próprio, publicado fora da Prumo. A migração para o endereço único é feita à parte, com cuidado.</p></article>';
+      }
+      var temBanco = !!r.supabase_url;
+      var instalado = !!r.conectada;
+      var hs = (r.hoteis || []).filter(function(h){ return h.ativo && !h.lixeira; });
+      var publicada = !!c.publicada;
+      var monitor = !!m.monitorar;
+      var ref = refDoUrl(r.supabase_url);
+      var atual = !temBanco ? 2 : (!instalado ? 3 : (!hs.length ? 4 : (!publicada ? 5 : (!monitor ? 6 : 7))));
+      var passos =
+        passo(true, '1. Cadastro e licença', esc((r.plano || 'licença') + (r.valor_licenca ? ' · R$ ' + Number(r.valor_licenca).toLocaleString('pt-BR') : '') + (r.limite_hoteis ? ' · até ' + r.limite_hoteis + ' hotéis' : '')),
+          '<button class="btn sm" onclick="redeForm(' + i + ')"><i class="ti ti-pencil" aria-hidden="true"></i> Editar</button>') +
+        passo(temBanco, '2. Banco do cliente no Supabase',
+          temBanco ? 'Projeto ' + esc(ref || r.supabase_url) + '. O banco é do cliente; a Prumo entra como membro convidado.' :
+            'O cliente cria a conta e o projeto no Supabase (região São Paulo) e convida prumo@athosadm.com.br. Depois preencha o endereço e a chave pública aqui.',
+          '<button class="btn sm' + (atual === 2 ? ' esc' : '') + '" onclick="redeForm(' + i + ')"><i class="ti ti-database" aria-hidden="true"></i> ' + (temBanco ? 'Ver dados do banco' : 'Preencher banco') + '</button>', atual === 2) +
+        passo(instalado, '3. Instalar o sistema no banco',
+          instalado ? 'Instalado e respondendo à central.' : 'Copie o instalador e rode uma vez no SQL Editor do projeto do cliente. Depois clique em Verificar.',
+          temBanco ? '<button class="btn sm' + (atual === 3 ? ' esc' : '') + '" onclick="impInstalador(' + i + ')"><i class="ti ti-download" aria-hidden="true"></i> Instalador</button>' +
+            '<button class="btn sm" onclick="impVerificar(' + i + ',this)"><i class="ti ti-plug-connected" aria-hidden="true"></i> Verificar</button>' : '', atual === 3) +
+        passo(hs.length > 0, '4. Hotéis', hs.length ? hs.map(function(h){ return esc(h.nome); }).join(', ') : 'Cadastre os hotéis da rede. Eles entram no banco do cliente na hora.',
+          instalado ? '<button class="btn sm' + (atual === 4 ? ' esc' : '') + '" onclick="hoteis(' + i + ')"><i class="ti ti-building" aria-hidden="true"></i> Hotéis</button>' : '', atual === 4) +
+        passo(publicada, '5. Publicar no app', publicada ? 'Código da rede ' + esc(c.codigo) + ' · ' + ((c.numeros || []).length) + ' código(s) de 6 dígitos.' : 'Gera o código da rede e de cada hotel e liga o endereço único da Prumo.',
+          instalado ? '<button class="btn sm' + (atual === 5 ? ' esc' : '') + '" onclick="impPublicar(' + i + ',this)"><i class="ti ti-world-upload" aria-hidden="true"></i> ' + (publicada ? 'Atualizar códigos' : 'Publicar') + '</button>' +
+            (publicada ? '<button class="btn sm" onclick="impKit(' + i + ')"><i class="ti ti-qrcode" aria-hidden="true"></i> Kit de entrega</button>' : '') : '', atual === 5) +
+        passo(monitor, '6. Monitoramento', monitor ? 'Ligado. A central lê a estrutura do banco a cada 6 horas.' : 'Liga a vigilância da estrutura do banco e o alerta de vínculo perdido.',
+          instalado && !monitor ? '<button class="btn sm' + (atual === 6 ? ' esc' : '') + '" onclick="impMonitorar(' + i + ',this)"><i class="ti ti-shield-check" aria-hidden="true"></i> Ligar e ler agora</button>' : '', atual === 6) +
+        passo(false, '7. Primeiro acesso',
+          'Em Monitoramento, use "Entrar como suporte" no Prumo Controle para criar o login do Dashboard e os usuários de cada hotel. As senhas iniciais você define e entrega ao cliente.',
+          publicada && monitor ? '<button class="btn sm' + (atual === 7 ? ' esc' : '') + '" onclick="impIrMonitor()"><i class="ti ti-lifebuoy" aria-hidden="true"></i> Ir para Monitoramento</button>' : '', atual === 7);
+      return '<article class="painel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">' +
+        '<h2 style="margin:0">' + esc(r.nome) + '</h2>' + pillStatus(r.status) + '</div><ol style="list-style:none;margin:10px 0 0;padding:0">' + passos + '</ol></article>';
+    }).join('');
+    return topo + instal + (R.length ? cards : '<section class="painel" style="margin-top:14px"><div class="vazio">Nenhuma rede ainda. Comece por "Nova rede".</div></section>');
+  }
+
+  window.impAtualizarInstalador = async function(b){
+    b.disabled = true;
+    try {
+      await rpc('prumo_instalador_atualizar', { p_token: S.tk });
+      toast('Lendo a estrutura atual do sistema...');
+      var res = null;
+      for (var k = 0; k < 10; k++) {
+        await new Promise(function(r){ setTimeout(r, 2000); });
+        res = await rpc('prumo_instalador_coletar', { p_token: S.tk });
+        if (res && (res.ok || res.erro !== 'aguardando')) break;
+      }
+      if (!res || !res.ok) throw new Error('Não foi possível gerar (' + ((res && res.erro) || 'sem resposta') + ').');
+      toast(res.novo ? 'Versão ' + res.versao + ' gerada.' : 'Nada mudou: a versão ' + res.versao + ' continua atual.');
+      await carregarImp();
+    } catch (e) { toast(msgErro(e)); }
+    b.disabled = false;
+  };
+
+  window.impInstalador = async function(i){
+    var r = S.d.redes[i], ref = refDoUrl(r.supabase_url);
+    modal('Instalar o sistema · ' + r.nome, '<div class="vazio">Preparando o instalador...</div>');
+    try {
+      var x = await rpc('prumo_instalador_rede', { p_token: S.tk, p_rede: r.id });
+      IMP.sql = x.sql;
+      $('m-c').innerHTML =
+        '<ol style="margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.6">' +
+        '<li>Entre no Supabase com a conta da Prumo (a que o cliente convidou).</li>' +
+        '<li>Abra o SQL Editor do projeto do cliente' + (ref ? ': <a href="https://supabase.com/dashboard/project/' + ref + '/sql/new" target="_blank" rel="noopener">abrir o SQL Editor</a>' : '') + '.</li>' +
+        '<li>Clique em <b>Copiar instalador</b> abaixo, cole no editor e clique em Run. Se aparecer um aviso sobre RLS, escolha rodar mesmo assim.</li>' +
+        '<li>Deve aparecer "Prumo instalado". Volte aqui e clique em <b>Verificar</b>.</li></ol>' +
+        '<div class="aviso info"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Versão ' + x.versao + ' · ' + Math.round(x.sql.length / 1024) + ' KB. Só funciona num projeto novo e vazio. Leva chaves novas e o pareamento com a central (só o hash do token).</div></div>' +
+        '<div class="barra-acoes" style="margin-top:14px"><button class="btn" onclick="impBaixar()"><i class="ti ti-file-download" aria-hidden="true"></i> Baixar .sql</button>' +
+        '<button class="btn pri" onclick="impCopiar()"><i class="ti ti-copy" aria-hidden="true"></i> Copiar instalador</button></div>';
+    } catch (e) { $('m-c').innerHTML = '<div class="erro">' + esc(msgErro(e)) + '</div>'; }
+  };
+  window.impCopiar = function(){
+    navigator.clipboard.writeText(IMP.sql || '').then(function(){ toast('Instalador copiado. Cole no SQL Editor do cliente.'); }, function(){ toast('Não deu para copiar. Use Baixar .sql.'); });
+  };
+  window.impBaixar = function(){
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([IMP.sql || ''], { type: 'text/plain' }));
+    a.download = 'prumo-instalador.sql'; document.body.appendChild(a); a.click(); a.remove();
+  };
+
+  window.impVerificar = async function(i, b){
+    b.disabled = true;
+    try { var tot = await atualizarRedeCore(i); toast('Instalado e respondendo. ' + n(tot.hoteis) + ' hotel(is) no banco.'); render(); }
+    catch (e) { toast(msgErro(e)); }
+    b.disabled = false;
+  };
+
+  window.impPublicar = async function(i, b){
+    var r = S.d.redes[i];
+    if (!confirmar('Publicar ' + r.nome + ' no app da Prumo? Os códigos passam a abrir o sistema desta rede.')) return;
+    b.disabled = true;
+    try { IMP.codigos[r.id] = await rpc('prumo_rede_publicar', { p_token: S.tk, p_rede: r.id }); toast('Rede publicada.'); impKit(i); }
+    catch (e) { toast(msgErro(e)); }
+    b.disabled = false; if (S.v === 'implantar') $('vista').innerHTML = vImplantar();
+  };
+
+  window.impMonitorar = async function(i, b){
+    var r = S.d.redes[i]; b.disabled = true;
+    try {
+      await rpc('prumo_monitor_ligar', { p_token: S.tk, p_rede: r.id, p_ligar: true });
+      await rpc('prumo_monitor_agora', { p_token: S.tk });
+      toast('Monitoramento ligado. Primeira leitura em alguns segundos.');
+      await new Promise(function(res){ setTimeout(res, 7000); });
+      await rpc('prumo_monitor_coletar', { p_token: S.tk });
+      await carregar(); await carregarImp();
+    } catch (e) { toast(msgErro(e)); }
+    b.disabled = false;
+  };
+
+  window.impIrMonitor = function(){ var m = document.querySelector('.nav[data-v="monitor"]'); if (m) m.click(); };
+
+  function carregarQR(){
+    return new Promise(function(ok, falha){
+      if (window.qrcode) return ok();
+      var s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js';
+      s.onload = function(){ ok(); }; s.onerror = function(){ falha(new Error('QR indisponível')); };
+      document.head.appendChild(s);
+    });
+  }
+  function qrSvg(texto){
+    try { var q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 2, scalable: true }); }
+    catch (e) { return ''; }
+  }
+
+  window.impKit = async function(i){
+    var r = S.d.redes[i], c = IMP.codigos[r.id];
+    if (!c || !c.publicada) { toast('Publique a rede primeiro.'); return; }
+    try { await carregarQR(); } catch (e) {}
+    var base = c.endereco || 'https://prumo-app.prumo-4cc.workers.dev';
+    var linhas = (c.numeros || []).map(function(x){
+      var url = base + '/?c=' + encodeURIComponent(x.numero);
+      return '<div class="kit-item" style="display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--s3)">' +
+        '<div style="width:96px;height:96px;flex:none">' + (window.qrcode ? qrSvg(url) : '') + '</div>' +
+        '<div><b>' + esc(x.hotel ? x.nome : 'Rede inteira (gerência)') + '</b><div style="font-size:26px;font-weight:700;letter-spacing:3px;margin-top:2px">' + esc(x.numero) + '</div>' +
+        '<div style="font-size:13px;color:var(--mut)">' + esc(x.hotel ? 'Abre direto no hotel' : 'Abre a escolha de hotéis e o Dashboard') + '</div></div></div>';
+    }).join('');
+    modal('Kit de entrega · ' + r.nome,
+      '<div id="kit"><p style="font-size:14px;margin:0 0 6px">Endereço: <b>' + esc(base.replace('https://', '')) + '</b> · Código da rede: <b>' + esc(c.codigo) + '</b></p>' +
+      '<p style="font-size:13px;color:var(--mut);margin:0 0 8px">No celular: abrir o endereço (ou ler o QR), digitar o código e, no menu do navegador, "Adicionar à tela inicial".</p>' +
+      linhas + '</div>' +
+      '<div class="barra-acoes" style="margin-top:14px"><button class="btn pri" onclick="impImprimir()"><i class="ti ti-printer" aria-hidden="true"></i> Imprimir</button></div>');
+  };
+  window.impImprimir = function(){
+    var k = $('kit'); if (!k) return;
+    var w = window.open('', '_blank'); if (!w) { toast('Libere pop-ups para imprimir.'); return; }
+    w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prumo · Kit de entrega</title>' +
+      '<style>body{font-family:Inter,system-ui,sans-serif;color:#0E1116;margin:32px}h1{font-size:22px;margin:0 0 12px}.kit-item{break-inside:avoid}svg{width:96px;height:96px}</style></head><body>' +
+      '<h1>Prumo · Manutenção</h1>' + k.innerHTML + '</body></html>');
+    w.document.close(); w.focus(); setTimeout(function(){ w.print(); }, 300);
+  };
+})();
