@@ -459,8 +459,8 @@
 
     function linhaH(h, k){
       return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">' +
-        '<input type="text" placeholder="Nome do hotel" value="' + esc(h.nome) + '" data-k="' + k + '" data-c="nome" style="flex:2" aria-label="Nome do hotel ' + (k + 1) + '">' +
-        '<input type="text" placeholder="identificador" value="' + esc(h.slug) + '" data-k="' + k + '" data-c="slug" style="flex:1" aria-label="Identificador do hotel ' + (k + 1) + '">' +
+        '<input type="text" placeholder="Nome do hotel" value="' + esc(h.nome) + '" data-k="' + k + '" data-c="nome" style="flex:2;padding:9px 11px;border:1px solid var(--s3);border-radius:8px;font:inherit;min-width:0" aria-label="Nome do hotel ' + (k + 1) + '">' +
+        '<input type="text" placeholder="identificador" value="' + esc(h.slug) + '" data-k="' + k + '" data-c="slug" style="flex:1;padding:9px 11px;border:1px solid var(--s3);border-radius:8px;font:inherit;min-width:0" aria-label="Identificador do hotel ' + (k + 1) + '">' +
         '<button type="button" class="btn sm del" data-del="' + k + '" aria-label="Tirar hotel ' + (k + 1) + '"><i class="ti ti-x" aria-hidden="true"></i></button></div>';
     }
     function desenhaH(){ $('r-hoteis').innerHTML = NR.plano.map(linhaH).join(''); }
