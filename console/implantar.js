@@ -83,8 +83,9 @@
           '<button class="btn sm" onclick="redeForm(' + i + ')"><i class="ti ti-pencil" aria-hidden="true"></i> Editar</button>') +
         passo(temBanco, '2. Banco do cliente no Supabase',
           temBanco ? 'Projeto ' + esc(ref || r.supabase_url) + '. O banco é do cliente; a Prumo entra como membro convidado.' :
-            'O cliente cria a conta e o projeto no Supabase (região São Paulo) e convida prumo@athosadm.com.br. Depois preencha o endereço e a chave pública aqui.',
-          '<button class="btn sm' + (atual === 2 ? ' esc' : '') + '" onclick="redeForm(' + i + ')"><i class="ti ti-database" aria-hidden="true"></i> ' + (temBanco ? 'Ver dados do banco' : 'Preencher banco') + '</button>', atual === 2) +
+            'O cliente cria a conta e o projeto no Supabase (região São Paulo) e convida prumo@athosadm.com.br. Depois use Instalar automaticamente: liga o banco e instala o sistema de uma vez.',
+          (!instalado ? '<button class="btn sm' + (atual === 2 ? ' esc' : '') + '" onclick="impAuto(' + i + ')"><i class="ti ti-wand" aria-hidden="true"></i> Instalar automaticamente</button>' : '') +
+          '<button class="btn sm" onclick="redeForm(' + i + ')"><i class="ti ti-database" aria-hidden="true"></i> ' + (temBanco ? 'Ver dados do banco' : 'Preencher à mão') + '</button>', atual === 2) +
         passo(instalado, '3. Instalar o sistema no banco',
           instalado ? 'Instalado e respondendo à central.' : 'Copie o instalador e rode uma vez no SQL Editor do projeto do cliente. Depois clique em Verificar.',
           temBanco ? '<button class="btn sm' + (atual === 3 ? ' esc' : '') + '" onclick="impInstalador(' + i + ')"><i class="ti ti-download" aria-hidden="true"></i> Instalador</button>' +
@@ -103,6 +104,89 @@
         '<h2 style="margin:0">' + esc(r.nome) + '</h2>' + pillStatus(r.status) + '</div><ol style="list-style:none;margin:10px 0 0;padding:0">' + passos + '</ol></article>';
     }).join('');
     return topo + instal + (R.length ? cards : '<section class="painel" style="margin-top:14px"><div class="vazio">Nenhuma rede ainda. Comece por "Nova rede".</div></section>');
+  }
+
+  /* ---------- instalacao automatica (API do Supabase, pela central) ---------- */
+  var ETAPAS = [['chaves', 'Ler as chaves públicas do projeto'], ['checar', 'Conferir que o projeto está vazio'], ['instalar', 'Instalar o sistema no banco'], ['conferir', 'Conferir o pareamento com a central']];
+  function espera(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+
+  window.impAuto = async function(i){
+    var r = S.d.redes[i];
+    modal('Instalar automaticamente · ' + r.nome, '<div class="vazio">Conferindo a configuração...</div>');
+    try {
+      var p = await rpc('prumo_auto_pronto', { p_token: S.tk });
+      if (!p.token) {
+        $('m-c').innerHTML = '<div class="aviso"><i class="ti ti-key" aria-hidden="true"></i><div>Falta o token da API do Supabase no cofre da central. Isso é feito uma vez só.</div></div>' +
+          '<ol style="margin:12px 0 0;padding-left:20px;font-size:14px;line-height:1.7">' +
+          '<li>Entre no Supabase com a conta prumo@athosadm.com.br e abra <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Access Tokens</a>.</li>' +
+          '<li>Gere um token com nome "Prumo central" e validade de 1 ano. Copie o valor.</li>' +
+          '<li>Abra o <a href="https://supabase.com/dashboard/project/aeviragcoynacgclgzzi/integrations/vault/secrets" target="_blank" rel="noopener">cofre (Vault) da central</a> e adicione um segredo com o nome <b>prumo_supabase_token</b> e o token como valor.</li>' +
+          '<li>Volte aqui e clique em Instalar automaticamente de novo.</li></ol>';
+        return;
+      }
+      if (!p.instalador) { $('m-c').innerHTML = '<div class="erro">Gere uma versão do instalador antes (no topo da tela de Implantação).</div>'; return; }
+      $('m-c').innerHTML = '<div class="vazio">Buscando os projetos que a Prumo enxerga no Supabase...</div>';
+      var ped = await rpc('prumo_auto_projetos_pedir', { p_token: S.tk }), lista = null;
+      for (var k = 0; k < 10; k++) {
+        await espera(1500);
+        var res = await rpc('prumo_auto_projetos', { p_token: S.tk, p_pedido: ped.pedido });
+        if (res.ok) { lista = res.projetos; break; }
+        if (res.erro !== 'aguardando') throw new Error('O Supabase recusou a lista de projetos (' + res.erro + '). Confira o token no cofre.');
+      }
+      if (!lista) throw new Error('O Supabase não respondeu. Tente de novo.');
+      var livres = lista.filter(function(x){ return !x.central && !x.rede; });
+      $('m-c').innerHTML =
+        '<p style="margin:0 0 10px;font-size:14px;color:var(--mut)">Escolha o projeto que o cliente criou e para o qual convidou a Prumo. Só projetos novos e vazios são aceitos.</p>' +
+        (lista.length ? '<div class="tbl-wrap"><table><thead><tr><th></th><th>Projeto</th><th>Código</th><th>Região</th><th>Situação</th></tr></thead><tbody>' +
+          lista.map(function(x){
+            var bloqueado = x.central || x.rede;
+            return '<tr><td><input type="radio" name="imp-ref" value="' + esc(x.ref) + '"' + (bloqueado ? ' disabled' : '') + ' aria-label="' + esc(x.nome) + '"></td>' +
+              '<td>' + esc(x.nome) + (x.central ? ' <span class="pill off">central Prumo</span>' : '') + (x.rede ? ' <span class="pill off">' + esc(x.rede) + '</span>' : '') + '</td>' +
+              '<td><code>' + esc(x.ref) + '</code></td><td>' + esc(x.regiao || '') + '</td><td>' + esc(x.situacao || '') + '</td></tr>';
+          }).join('') + '</tbody></table></div>' : '<div class="vazio">Nenhum projeto visível. O cliente já convidou prumo@athosadm.com.br?</div>') +
+        '<div class="campo full" style="margin-top:12px"><label for="imp-ref-m">Ou cole o código do projeto (20 letras e números)</label><input id="imp-ref-m" type="text" maxlength="20" autocomplete="off"></div>' +
+        '<div id="imp-msg" style="margin-top:10px"></div>' +
+        '<div class="barra-acoes" style="margin-top:14px"><button class="btn pri" id="imp-go"' + '><i class="ti ti-wand" aria-hidden="true"></i> Instalar</button></div>';
+      $('imp-go').onclick = function(){
+        var sel = document.querySelector('input[name="imp-ref"]:checked');
+        var ref = ($('imp-ref-m').value || (sel && sel.value) || '').trim().toLowerCase();
+        if (!/^[a-z0-9]{20}$/.test(ref)) { $('imp-msg').innerHTML = '<div class="erro">Escolha um projeto ou cole o código de 20 caracteres.</div>'; return; }
+        var nome = (lista.filter(function(x){ return x.ref === ref; })[0] || {}).nome || ref;
+        if (!confirmar('Instalar o sistema Prumo no projeto "' + nome + '" e ligá-lo à rede ' + r.nome + '?')) return;
+        impAutoRodar(i, ref);
+      };
+    } catch (e) { $('m-c').innerHTML = '<div class="erro">' + esc(msgErro(e)) + '</div>'; }
+  };
+
+  function telaEtapas(atual, status, detalhe){
+    var idx = ETAPAS.findIndex(function(e){ return e[0] === atual; });
+    return '<ol style="list-style:none;margin:0;padding:0">' + ETAPAS.map(function(e, k){
+      var feito = k < idx || status === 'pronto', agora = k === idx && status === 'andando', falhou = k === idx && status === 'erro';
+      var ic = feito ? 'ti-circle-check' : agora ? 'ti-loader-2' : falhou ? 'ti-circle-x' : 'ti-circle-dashed';
+      var cor = feito ? 'var(--sinal-t)' : falhou ? 'var(--urg)' : agora ? 'var(--noite)' : 'var(--mut)';
+      return '<li style="display:flex;gap:10px;align-items:center;padding:8px 0"><i class="ti ' + ic + '" aria-hidden="true" style="font-size:20px;color:' + cor + '"></i><span>' + esc(e[1]) + '</span></li>';
+    }).join('') + '</ol>' +
+    (status === 'erro' ? '<div class="erro">' + esc(detalhe) + '</div>' : status === 'pronto' ? '<div class="okmsg" style="margin-top:12px">' + esc(detalhe) + '</div>' : '<p style="font-size:13px;color:var(--mut);margin:10px 0 0">' + esc(detalhe || '') + '</p>');
+  }
+
+  async function impAutoRodar(i, ref){
+    var r = S.d.redes[i];
+    $('m-c').innerHTML = telaEtapas('chaves', 'andando', 'Começando...');
+    try {
+      var a = await rpc('prumo_auto_instalar', { p_token: S.tk, p_rede: r.id, p_ref: ref });
+      var st = { status: 'andando', etapa: 'chaves' };
+      for (var k = 0; k < 120 && st.status === 'andando'; k++) {
+        await espera(2000);
+        st = await rpc('prumo_auto_avancar', { p_token: S.tk, p_id: a.id });
+        if ($('m-c')) $('m-c').innerHTML = telaEtapas(st.etapa, st.status, st.detalhe);
+      }
+      if (st.status === 'pronto') {
+        await carregar();
+        var idx = S.d.redes.findIndex(function(x){ return x.id === r.id; });
+        try { await atualizarRedeCore(idx); } catch (e) {}
+        if ($('m-c')) $('m-c').insertAdjacentHTML('beforeend', '<div class="barra-acoes" style="margin-top:14px"><button class="btn pri" onclick="fecharModal();render()">Continuar para Hotéis</button></div>');
+      }
+    } catch (e) { if ($('m-c')) $('m-c').innerHTML = '<div class="erro">' + esc(msgErro(e)) + '</div>'; }
   }
 
   window.impAtualizarInstalador = async function(b){
