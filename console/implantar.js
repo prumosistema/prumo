@@ -1,7 +1,7 @@
 /* Prumo Console: implantacao de uma rede nova, passo a passo.
    Usa a central: prumo_instalador_*, prumo_rede_publicar, prumo_rede_codigos, prumo_monitor*. */
 (function(){
-  var IMP = { info: null, codigos: {}, monitor: {}, carregando: false };
+  var IMP = { info: null, codigos: {}, monitor: {}, protegidas: {}, carregando: false };
 
   // botao no menu, logo depois de Redes
   var redes = document.querySelector('.nav[data-v="redes"]');
@@ -30,12 +30,14 @@
       var R = S.d.redes || [];
       var res = await Promise.all([
         rpc('prumo_instalador_info', { p_token: S.tk }),
-        rpc('prumo_monitor', { p_token: S.tk }).catch(function(){ return null; })
+        rpc('prumo_monitor', { p_token: S.tk }).catch(function(){ return null; }),
+        rpc('prumo_rede_protegida', { p_token: S.tk }).catch(function(){ return {}; })
       ].concat(R.map(function(r){ return rpc('prumo_rede_codigos', { p_token: S.tk, p_rede: r.id }).catch(function(){ return null; }); })));
       IMP.info = res[0];
       IMP.monitor = {};
       ((res[1] && res[1].redes) || []).forEach(function(m){ IMP.monitor[m.rede_id] = m; });
-      R.forEach(function(r, i){ IMP.codigos[r.id] = res[2 + i]; });
+      IMP.protegidas = res[2] || {};
+      R.forEach(function(r, i){ IMP.codigos[r.id] = res[3 + i]; });
     } catch (e) { toast(msgErro(e)); }
     IMP.carregando = false;
     if (S.v === 'implantar') $('vista').innerHTML = vImplantar();
@@ -101,7 +103,11 @@
           'Em Monitoramento, use "Entrar como suporte" no Prumo Controle para criar o login do Dashboard e os usuários de cada hotel. As senhas iniciais você define e entrega ao cliente.',
           publicada && monitor ? '<button class="btn sm' + (atual === 7 ? ' esc' : '') + '" onclick="impIrMonitor()"><i class="ti ti-lifebuoy" aria-hidden="true"></i> Ir para Monitoramento</button>' : '', atual === 7);
       return '<article class="painel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">' +
-        '<h2 style="margin:0">' + esc(r.nome) + '</h2>' + pillStatus(r.status) + '</div><ol style="list-style:none;margin:10px 0 0;padding:0">' + passos + '</ol></article>';
+        '<h2 style="margin:0">' + esc(r.nome) + '</h2>' + pillStatus(r.status) + '</div><ol style="list-style:none;margin:10px 0 0;padding:0">' + passos + '</ol>' +
+        '<div style="border-top:1px solid var(--s3);padding-top:12px;margin-top:4px;display:flex;justify-content:flex-end">' +
+        (IMP.protegidas[r.id] ? '<span style="font-size:13px;color:var(--mut)"><i class="ti ti-lock" aria-hidden="true"></i> Rede protegida: não pode ser excluída pelo Console.</span>' :
+          '<button class="btn sm del" onclick="impExcluir(' + i + ')"><i class="ti ti-trash" aria-hidden="true"></i> Excluir rede</button>') +
+        '</div></article>';
     }).join('');
     return topo + instal + (R.length ? cards : '<section class="painel" style="margin-top:14px"><div class="vazio">Nenhuma rede ainda. Comece por "Nova rede".</div></section>');
   }
@@ -260,6 +266,28 @@
       await carregar(); await carregarImp();
     } catch (e) { toast(msgErro(e)); }
     b.disabled = false;
+  };
+
+  window.impExcluir = function(i){
+    var r = S.d.redes[i];
+    var ativa = r.status === 'ativa' || r.status === 'suspensa';
+    modal('Excluir rede · ' + r.nome,
+      '<div class="aviso" style="background:var(--urg-bg);color:var(--urg)"><i class="ti ti-alert-octagon" aria-hidden="true"></i><div>' +
+      'Apaga da central o cadastro de <b>' + esc(r.nome) + '</b>: códigos do app, hotéis, monitoramento, alertas e histórico de leituras. Os códigos param de abrir o sistema na hora. ' +
+      'O banco do cliente no Supabase <b>não</b> é apagado: os dados do hotel continuam lá. Não dá para desfazer.</div></div>' +
+      (ativa ? '<div class="erro">Esta rede está ' + esc(r.status) + '. Mude a situação para Encerrada no cadastro antes de excluir.</div>' :
+        '<div class="campo full" style="margin-top:12px"><label for="ex-rede">Para confirmar, digite o nome da rede: <b>' + esc(r.nome) + '</b></label><input id="ex-rede" type="text" autocomplete="off"></div>' +
+        '<div class="barra-acoes" style="margin-top:14px"><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn del" id="ex-rede-b" disabled><i class="ti ti-trash" aria-hidden="true"></i> Excluir rede</button></div>'));
+    if (ativa) return;
+    $('ex-rede').oninput = function(){ $('ex-rede-b').disabled = this.value.trim() !== r.nome; };
+    $('ex-rede-b').onclick = async function(){
+      this.disabled = true;
+      try {
+        await rpc('prumo_rede_excluir', { p_token: S.tk, p_rede: r.id, p_confirma: $('ex-rede').value.trim() });
+        fecharModal(); toast(r.nome + ' foi excluída da central.');
+        await carregar(); render();
+      } catch (e) { toast(msgErro(e)); this.disabled = false; }
+    };
   };
 
   window.impIrMonitor = function(){ var m = document.querySelector('.nav[data-v="monitor"]'); if (m) m.click(); };
