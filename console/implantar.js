@@ -1,7 +1,8 @@
 /* Prumo Console: implantacao de uma rede nova, passo a passo.
    Usa a central: prumo_instalador_*, prumo_rede_publicar, prumo_rede_codigos, prumo_monitor*. */
 (function(){
-  var IMP = { info: null, codigos: {}, monitor: {}, protegidas: {}, carregando: false };
+  var IMP = { info: null, codigos: {}, monitor: {}, protegidas: {}, extra: {}, carregando: false };
+  var SITE = 'https://athosadm.com.br/prumo/';
 
   // botao no menu, logo depois de Redes
   var redes = document.querySelector('.nav[data-v="redes"]');
@@ -31,13 +32,15 @@
       var res = await Promise.all([
         rpc('prumo_instalador_info', { p_token: S.tk }),
         rpc('prumo_monitor', { p_token: S.tk }).catch(function(){ return null; }),
-        rpc('prumo_rede_protegida', { p_token: S.tk }).catch(function(){ return {}; })
+        rpc('prumo_rede_protegida', { p_token: S.tk }).catch(function(){ return {}; }),
+        rpc('prumo_redes_extra', { p_token: S.tk }).catch(function(){ return {}; })
       ].concat(R.map(function(r){ return rpc('prumo_rede_codigos', { p_token: S.tk, p_rede: r.id }).catch(function(){ return null; }); })));
       IMP.info = res[0];
       IMP.monitor = {};
       ((res[1] && res[1].redes) || []).forEach(function(m){ IMP.monitor[m.rede_id] = m; });
       IMP.protegidas = res[2] || {};
-      R.forEach(function(r, i){ IMP.codigos[r.id] = res[3 + i]; });
+      IMP.extra = res[3] || {};
+      R.forEach(function(r, i){ IMP.codigos[r.id] = res[4 + i]; });
     } catch (e) { toast(msgErro(e)); }
     IMP.carregando = false;
     if (S.v === 'implantar') $('vista').innerHTML = vImplantar();
@@ -59,7 +62,7 @@
   function vImplantar(){
     var R = S.d.redes || [], inf = IMP.info;
     var topo = '<div class="topo"><div><h1>Implantação</h1><p>Do contrato assinado ao hotel usando o sistema: cada rede com os passos na ordem.</p></div>' +
-      '<button class="btn pri" onclick="redeForm()"><i class="ti ti-plus" aria-hidden="true"></i> Nova rede</button></div>';
+      '<button class="btn pri" onclick="redeForm()"><i class="ti ti-plus" aria-hidden="true"></i> Novo cliente</button></div>';
     var instal = '<section class="painel"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">' +
       '<div><h2 style="margin:0">Instalador do banco</h2><p style="font-size:14px;color:var(--mut);margin:6px 0 0">' +
       (inf && inf.versao ? 'Versão ' + inf.versao + ' de ' + dt(inf.criado_em) + ' · ' + Math.round((inf.bytes || 0) / 1024) + ' KB · gerado a partir de ' + esc(inf.origem || '') :
@@ -86,6 +89,9 @@
       var publicada = !!c.publicada;
       var monitor = !!m.monitorar;
       var ref = refDoUrl(r.supabase_url);
+      var ex = IMP.extra[r.id] || {}, ehHotel = ex.produto === 'hotel';
+      var caminho = SITE + r.slug + '/';
+      var plano = (ex.hoteis_plano || []).filter(function(p){ return !(r.hoteis || []).some(function(h){ return h.slug === p.slug; }); });
       var atual = !temBanco ? 2 : (!instalado ? 3 : (!hs.length ? 4 : (!publicada ? 5 : (!monitor ? 6 : 7))));
       var passos =
         passo(true, '1. Cadastro e licença', esc((r.plano || 'licença') + (r.valor_licenca ? ' · R$ ' + Number(r.valor_licenca).toLocaleString('pt-BR') : '') + (r.limite_hoteis ? ' · até ' + r.limite_hoteis + ' hotéis' : '')),
@@ -99,18 +105,27 @@
           instalado ? 'Instalado e respondendo à central.' : 'Copie o instalador e rode uma vez no SQL Editor do projeto do cliente. Depois clique em Verificar.',
           temBanco ? '<button class="btn sm' + (atual === 3 ? ' esc' : '') + '" onclick="impInstalador(' + i + ')"><i class="ti ti-download" aria-hidden="true"></i> Instalador</button>' +
             '<button class="btn sm" onclick="impVerificar(' + i + ',this)"><i class="ti ti-plug-connected" aria-hidden="true"></i> Verificar</button>' : '', atual === 3) +
-        passo(hs.length > 0, '4. Hotéis', hs.length ? hs.map(function(h){ return esc(h.nome); }).join(', ') : 'Cadastre os hotéis da rede. Eles entram no banco do cliente na hora.',
-          instalado ? '<button class="btn sm' + (atual === 4 ? ' esc' : '') + '" onclick="hoteis(' + i + ')"><i class="ti ti-building" aria-hidden="true"></i> Hotéis</button>' : '', atual === 4) +
+        passo(hs.length > 0 && !plano.length, ehHotel ? '4. Hotel no banco' : '4. Hotéis',
+          (hs.length ? hs.map(function(h){ return esc(h.nome); }).join(', ') : (ehHotel ? 'Cria o hotel no banco do cliente, com o usuário ADM.' : 'Cadastre os hotéis da rede. Eles entram no banco do cliente na hora.')) +
+            (plano.length ? '<br>Do cadastro, falta criar: <b>' + plano.map(function(p){ return esc(p.nome); }).join(', ') + '</b>.' : ''),
+          instalado ? (plano.length ? '<button class="btn sm' + (atual === 4 ? ' esc' : '') + '" onclick="impCriarPlano(' + i + ')"><i class="ti ti-building-plus" aria-hidden="true"></i> Criar ' + (plano.length > 1 ? plano.length + ' hotéis' : 'hotel') + ' do cadastro</button>' : '') +
+            (ehHotel ? '' : '<button class="btn sm' + (atual === 4 && !plano.length ? ' esc' : '') + '" onclick="hoteis(' + i + ')"><i class="ti ti-building" aria-hidden="true"></i> Hotéis</button>') : '', atual === 4) +
         passo(publicada, '5. Publicar no app', publicada ? 'Código da rede ' + esc(c.codigo) + ' · ' + ((c.numeros || []).length) + ' código(s) de 6 dígitos.' : 'Gera o código da rede e de cada hotel e liga o endereço único da Prumo.',
           instalado ? '<button class="btn sm' + (atual === 5 ? ' esc' : '') + '" onclick="impPublicar(' + i + ',this)"><i class="ti ti-world-upload" aria-hidden="true"></i> ' + (publicada ? 'Atualizar códigos' : 'Publicar') + '</button>' +
             (publicada ? '<button class="btn sm" onclick="impKit(' + i + ')"><i class="ti ti-qrcode" aria-hidden="true"></i> Kit de entrega</button>' : '') : '', atual === 5) +
         passo(monitor, '6. Monitoramento', monitor ? 'Ligado. A central lê a estrutura do banco a cada 6 horas.' : 'Liga a vigilância da estrutura do banco e o alerta de vínculo perdido.',
           instalado && !monitor ? '<button class="btn sm' + (atual === 6 ? ' esc' : '') + '" onclick="impMonitorar(' + i + ',this)"><i class="ti ti-shield-check" aria-hidden="true"></i> Ligar e ler agora</button>' : '', atual === 6) +
         passo(false, '7. Primeiro acesso',
-          'Em Monitoramento, use "Entrar como suporte" no Prumo Controle para criar o login do Dashboard e os usuários de cada hotel. As senhas iniciais você define e entrega ao cliente.',
+          ehHotel ? 'Abra ' + esc(caminho.replace('https://', '')) + ', entre com o usuário ADM e a senha que você definiu e cadastre apartamentos, áreas e usuários (ou deixe o gerente fazer). As senhas iniciais você define e entrega ao cliente.' :
+            'Em Monitoramento, use "Entrar como suporte" no Prumo Controle para criar o login do Dashboard. Em cada hotel, o gerente entra com o usuário ADM e cadastra apartamentos, áreas e usuários. As senhas iniciais você define e entrega ao cliente.',
           publicada && monitor ? '<button class="btn sm' + (atual === 7 ? ' esc' : '') + '" onclick="impIrMonitor()"><i class="ti ti-lifebuoy" aria-hidden="true"></i> Ir para Monitoramento</button>' : '', atual === 7);
+      var links = '<div style="font-size:13px;color:var(--mut);margin-top:6px"><i class="ti ti-link" aria-hidden="true"></i> ' +
+        '<a href="' + esc(caminho) + '" target="_blank" rel="noopener">' + esc(caminho.replace('https://', '')) + '</a>' + (ehHotel ? '' : ' (Prumo Controle)') +
+        (!ehHotel && hs.length ? ' · ' + hs.map(function(h){ return '<a href="' + esc(caminho + h.slug + '/') + '" target="_blank" rel="noopener">' + esc(h.slug) + '/</a>'; }).join(' · ') : '') +
+        (publicada ? '' : ' · abre depois de publicar') + '</div>';
       return '<article class="painel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">' +
-        '<h2 style="margin:0">' + esc(r.nome) + '</h2>' + pillStatus(r.status) + '</div><ol style="list-style:none;margin:10px 0 0;padding:0">' + passos + '</ol>' +
+        '<h2 style="margin:0">' + esc(r.nome) + ' <span class="pill ' + (ehHotel ? 'teste' : 'ok') + '" style="vertical-align:middle">' + (ehHotel ? 'Prumo Hotel' : 'Prumo Controle') + '</span></h2>' + pillStatus(r.status) + '</div>' + links +
+        '<ol style="list-style:none;margin:10px 0 0;padding:0">' + passos + '</ol>' +
         '<div style="border-top:1px solid var(--s3);padding-top:12px;margin-top:4px;display:flex;justify-content:flex-end">' +
         (IMP.protegidas[r.id] ? '<span style="font-size:13px;color:var(--mut)"><i class="ti ti-lock" aria-hidden="true"></i> Rede protegida: não pode ser encerrada nem excluída pelo Console.</span>' :
           r.status === 'encerrada' ?
@@ -368,17 +383,17 @@
     var r = S.d.redes[i], c = IMP.codigos[r.id];
     if (!c || !c.publicada) { toast('Publique a rede primeiro.'); return; }
     try { await carregarQR(); } catch (e) {}
-    var base = c.endereco || 'https://prumo-app.prumo-4cc.workers.dev';
+    var caminho = c.caminho || (SITE + r.slug + '/'), ehHotel = c.produto === 'hotel';
     var linhas = (c.numeros || []).map(function(x){
-      var url = base + '/?c=' + encodeURIComponent(x.numero);
+      var url = x.hotel && !ehHotel ? caminho + x.hotel + '/' : caminho;
       return '<div class="kit-item" style="display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--s3)">' +
         '<div style="width:96px;height:96px;flex:none">' + (window.qrcode ? qrSvg(url) : '') + '</div>' +
-        '<div><b>' + esc(x.hotel ? x.nome : 'Rede inteira (gerência)') + '</b><div style="font-size:26px;font-weight:700;letter-spacing:3px;margin-top:2px">' + esc(x.numero) + '</div>' +
-        '<div style="font-size:13px;color:var(--mut)">' + esc(x.hotel ? 'Abre direto no hotel' : 'Abre a escolha de hotéis e o Dashboard') + '</div></div></div>';
+        '<div><b>' + esc(x.hotel ? x.nome : 'Rede inteira (gerência)') + '</b><div style="font-size:14px;margin-top:2px">' + esc(url.replace('https://', '')) + '</div>' +
+        '<div style="font-size:13px;color:var(--mut);margin-top:2px">Código no app Prumo: <b style="letter-spacing:2px;color:var(--tx,inherit)">' + esc(x.numero) + '</b> · ' + esc(x.hotel ? 'abre direto no hotel' : 'abre a escolha de hotéis e o Dashboard') + '</div></div></div>';
     }).join('');
     modal('Kit de entrega · ' + r.nome,
-      '<div id="kit"><p style="font-size:14px;margin:0 0 6px">Endereço: <b>' + esc(base.replace('https://', '')) + '</b> · Código da rede: <b>' + esc(c.codigo) + '</b></p>' +
-      '<p style="font-size:13px;color:var(--mut);margin:0 0 8px">No celular: abrir o endereço (ou ler o QR), digitar o código e, no menu do navegador, "Adicionar à tela inicial".</p>' +
+      '<div id="kit"><p style="font-size:14px;margin:0 0 6px"><b>' + esc(r.nome) + '</b> · ' + (ehHotel ? 'Prumo Hotel' : 'Prumo Controle') + '</p>' +
+      '<p style="font-size:13px;color:var(--mut);margin:0 0 8px">No computador: abrir o endereço. No celular: ler o QR e, no menu do navegador, "Adicionar à tela inicial", ou instalar o app Prumo (Google Play) e digitar o código de 6 dígitos.</p>' +
       linhas + '</div>' +
       '<div class="barra-acoes" style="margin-top:14px"><button class="btn pri" onclick="impImprimir()"><i class="ti ti-printer" aria-hidden="true"></i> Imprimir</button></div>');
   };
@@ -389,5 +404,177 @@
       '<style>body{font-family:Inter,system-ui,sans-serif;color:#0E1116;margin:32px}h1{font-size:22px;margin:0 0 12px}.kit-item{break-inside:avoid}svg{width:96px;height:96px}</style></head><body>' +
       '<h1>Prumo · Manutenção</h1>' + k.innerHTML + '</body></html>');
     w.document.close(); w.focus(); setTimeout(function(){ w.print(); }, 300);
+  };
+  /* ---------- cadastro: Prumo Controle (rede) ou Prumo Hotel (hotel/pousada) ---------- */
+  function slugDe(t, prefixo){
+    var s = String(t || '');
+    if (prefixo && s.toLowerCase().indexOf(prefixo.trim().toLowerCase()) === 0) s = s.slice(prefixo.trim().length);
+    return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
+  }
+  var NR = null;
+
+  window.redeForm = async function(i){
+    var novo = i == null, r = novo ? {} : S.d.redes[i];
+    if (!novo && !IMP.extra[r.id]) { try { IMP.extra = (await rpc('prumo_redes_extra', { p_token: S.tk })) || {}; } catch (e) {} }
+    var ex = novo ? {} : (IMP.extra[r.id] || {});
+    NR = { r: r, novo: novo, produto: ex.produto || 'controle', slugMexido: !novo,
+      plano: (ex.hoteis_plano || []).map(function(h){ return { nome: h.nome, slug: h.slug, mexido: true }; }) };
+    if (NR.produto === 'controle' && !NR.plano.length) NR.plano.push({ nome: '', slug: '', mexido: false });
+    var st = ['teste','ativa','suspensa','encerrada'].map(function(s){ return '<option value="' + s + '"' + ((r.status || 'teste') === s ? ' selected' : '') + '>' + { teste: 'Em teste', ativa: 'Ativa', suspensa: 'Suspensa', encerrada: 'Encerrada' }[s] + '</option>'; }).join('');
+    function opc(v, tit, txt){
+      return '<label style="flex:1;min-width:220px;border:1px solid var(--s3);border-radius:12px;padding:12px 14px;cursor:pointer;display:flex;gap:10px;align-items:flex-start" id="r-op-' + v + '">' +
+        '<input type="radio" name="r-prod" value="' + v + '"' + (NR.produto === v ? ' checked' : '') + ' style="margin-top:3px">' +
+        '<span><b>' + tit + '</b><br><span style="font-size:13px;color:var(--mut)">' + txt + '</span></span></label>';
+    }
+    modal(novo ? 'Novo cliente' : 'Editar cliente · ' + r.nome,
+      '<form class="form" id="f-rede">' +
+      '<div class="full" style="display:flex;gap:10px;flex-wrap:wrap">' +
+        opc('controle', 'Prumo Controle', 'Rede com Dashboard e vários hotéis. Cada hotel tem o próprio sistema.') +
+        opc('hotel', 'Prumo Hotel', 'Hotel ou pousada independente. O endereço abre direto o sistema do hotel.') + '</div>' +
+      '<div class="full rot" style="margin-top:8px">Cliente</div>' +
+      campo('r-nome', NR.produto === 'hotel' ? 'Nome do hotel ou pousada' : 'Nome da rede', r.nome, 'text', { attrs: 'required minlength="4"' }) +
+      campo('r-slug', 'Identificador (endereço)', r.slug, 'text', { attrs: (novo ? '' : 'disabled ') + 'pattern="[a-z0-9][a-z0-9-]{1,39}" required', dica: 'Minúsculas e hífen. Não muda depois.' }) +
+      '<div class="full" id="r-link" style="font-size:14px;margin-top:-4px"></div>' +
+      campo('r-curto', 'Nome curto no sistema', ex.nome_curto || '', 'text', { dica: 'Topo do sistema e ícone do celular. Ex.: Laghetto R3. Vazio usa o nome.' }) +
+      '<div class="so-rede">' + campo('r-pref', 'Prefixo dos hotéis', ex.prefixo_hoteis || '', 'text', { dica: 'Ex.: "Laghetto ". É tirado do endereço de cada hotel.' }) + '</div>' +
+      campo('r-cid', 'Cidade', r.cidade) +
+      campo('r-cn', 'Contato', r.contato_nome) + campo('r-ce', 'E-mail do contato', r.contato_email, 'email') +
+      campo('r-cf', 'Telefone', r.contato_fone, 'tel') +
+      '<div class="full rot" style="margin-top:8px">Contrato</div>' +
+      '<div class="campo"><label for="r-st">Situação</label><select id="r-st">' + st + '</select></div>' +
+      campo('r-pl', 'Plano', r.plano || 'licenca') + campo('r-val', 'Valor da licença (R$)', r.valor_licenca, 'number', { attrs: 'min="0" step="0.01"' }) +
+      '<div class="so-rede">' + campo('r-lim', 'Hotéis contratados', r.limite_hoteis, 'number', { attrs: 'min="0" step="1"', dica: 'Vazio = sem limite.' }) + '</div>' +
+      campo('r-cui', 'Plano de cuidado até', r.cuidado_ate, 'date') +
+      '<div class="full so-rede"><div class="rot" style="margin-top:8px">Hotéis da rede</div>' +
+        '<p style="font-size:13px;color:var(--mut);margin:4px 0 8px">São criados no banco do cliente depois da instalação, num clique. Dá para incluir mais depois.</p>' +
+        '<div id="r-hoteis"></div><button type="button" class="btn sm" id="r-hadd" style="margin-top:6px"><i class="ti ti-plus" aria-hidden="true"></i> Hotel</button></div>' +
+      '<div class="full rot" style="margin-top:8px">Banco e fotos do cliente</div>' +
+      campo('r-url', 'URL do Supabase do cliente', r.supabase_url, 'url', { full: true, dica: 'Ex.: https://xxxx.supabase.co. Pode ficar vazio: a instalação automática preenche.' }) +
+      campo('r-key', 'Chave pública (anon) do Supabase', '', 'text', { full: true, dica: novo ? 'Pode ficar vazia: a instalação automática preenche.' : 'Deixe vazio para manter a atual.' }) +
+      campo('r-drive', 'Endereço do Drive (Apps Script de fotos)', ex.drive_url || '', 'url', { full: true, dica: 'https://script.google.com/macros/s/.../exec, publicado na conta Google do cliente. Pode ficar para depois.' }) +
+      '<div class="campo full"><label for="r-obs">Observações</label><textarea id="r-obs">' + esc(r.obs || '') + '</textarea></div>' +
+      '<label class="chk full"><input type="checkbox" id="r-site"' + (r.mostrar_no_site ? ' checked' : '') + '> Mostrar como case no site (só com autorização do cliente)</label>' +
+      '<div class="full" id="r-msg"></div>' +
+      '<div class="full barra-acoes"><button type="button" class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" type="submit">' + (novo ? 'Cadastrar cliente' : 'Salvar') + '</button></div></form>');
+
+    function linhaH(h, k){
+      return '<div style="display:flex;gap:8px;align-items:center;margin-bottom:6px">' +
+        '<input type="text" placeholder="Nome do hotel" value="' + esc(h.nome) + '" data-k="' + k + '" data-c="nome" style="flex:2" aria-label="Nome do hotel ' + (k + 1) + '">' +
+        '<input type="text" placeholder="identificador" value="' + esc(h.slug) + '" data-k="' + k + '" data-c="slug" style="flex:1" aria-label="Identificador do hotel ' + (k + 1) + '">' +
+        '<button type="button" class="btn sm del" data-del="' + k + '" aria-label="Tirar hotel ' + (k + 1) + '"><i class="ti ti-x" aria-hidden="true"></i></button></div>';
+    }
+    function desenhaH(){ $('r-hoteis').innerHTML = NR.plano.map(linhaH).join(''); }
+    function atualiza(){
+      var p = NR.produto, slug = $('r-slug').value.trim();
+      document.querySelectorAll('#f-rede .so-rede').forEach(function(e){ e.style.display = p === 'hotel' ? 'none' : ''; });
+      ['controle', 'hotel'].forEach(function(v){ var l = $('r-op-' + v); l.style.borderColor = p === v ? 'var(--noite)' : 'var(--s3)'; l.style.background = p === v ? 'var(--s1, transparent)' : ''; });
+      document.querySelector('label[for="r-nome"]').textContent = p === 'hotel' ? 'Nome do hotel ou pousada' : 'Nome da rede';
+      var base = SITE + (slug || 'identificador') + '/';
+      $('r-link').innerHTML = '<i class="ti ti-link" aria-hidden="true"></i> Endereço: <b>' + esc(base.replace('https://', '')) + '</b>' +
+        (p === 'hotel' ? ' (abre direto o sistema do hotel)' : ' (Prumo Controle)' +
+          (NR.plano.filter(function(h){ return h.slug; }).length ? '<br><span style="color:var(--mut);font-size:13px">Hotéis: ' + NR.plano.filter(function(h){ return h.slug; }).map(function(h){ return esc((base + h.slug + '/').replace('https://', '')); }).join(' · ') + '</span>' : ''));
+    }
+    desenhaH(); atualiza();
+    document.querySelectorAll('input[name="r-prod"]').forEach(function(x){ x.onchange = function(){ NR.produto = this.value; if (NR.produto === 'controle' && !NR.plano.length) { NR.plano.push({ nome: '', slug: '', mexido: false }); desenhaH(); } atualiza(); }; });
+    if (novo) {
+      $('r-nome').addEventListener('input', function(){ if (!NR.slugMexido) $('r-slug').value = slugDe(this.value); atualiza(); });
+      $('r-slug').addEventListener('input', function(){ NR.slugMexido = true; atualiza(); });
+    }
+    $('r-hoteis').addEventListener('input', function(e){
+      var k = +e.target.dataset.k, c = e.target.dataset.c; if (isNaN(k)) return;
+      var h = NR.plano[k];
+      if (c === 'nome') { h.nome = e.target.value; if (!h.mexido) { h.slug = slugDe(h.nome, $('r-pref').value); var o = document.querySelector('#r-hoteis input[data-k="' + k + '"][data-c="slug"]'); if (o) o.value = h.slug; } }
+      else { h.slug = e.target.value.trim(); h.mexido = true; }
+      atualiza();
+    });
+    $('r-hoteis').addEventListener('click', function(e){ var b = e.target.closest('[data-del]'); if (!b) return; NR.plano.splice(+b.dataset.del, 1); desenhaH(); atualiza(); });
+    $('r-hadd').onclick = function(){ NR.plano.push({ nome: '', slug: '', mexido: false }); desenhaH(); atualiza(); var l = document.querySelectorAll('#r-hoteis input[data-c="nome"]'); if (l.length) l[l.length - 1].focus(); };
+
+    $('f-rede').addEventListener('submit', async function(ev){
+      ev.preventDefault(); var bt = ev.target.querySelector('.btn.pri'); bt.disabled = true; $('r-msg').innerHTML = '';
+      var p = NR.produto, nome = $('r-nome').value.trim(), slug = novo ? $('r-slug').value.trim() : r.slug;
+      var plano = p === 'hotel' ? [{ slug: slug, nome: nome }] :
+        NR.plano.filter(function(h){ return h.nome.trim() || h.slug; }).map(function(h){ return { slug: h.slug, nome: h.nome.trim() }; });
+      var d = { id: r.id || '', nome: nome, slug: slug, nome_publico: r.nome_publico || '', cidade: $('r-cid').value, contato_nome: $('r-cn').value,
+        contato_email: $('r-ce').value, contato_fone: $('r-cf').value, status: $('r-st').value, plano: $('r-pl').value,
+        valor_licenca: $('r-val').value, limite_hoteis: p === 'hotel' ? '1' : $('r-lim').value, cuidado_ate: $('r-cui').value,
+        supabase_url: $('r-url').value.trim(), anon_key: $('r-key').value.trim(), sistema_url: r.sistema_url || '', dashboard_url: r.dashboard_url || '',
+        obs: $('r-obs').value, mostrar_no_site: $('r-site').checked };
+      try {
+        var res = await rpc('prumo_rede_salvar', { p_token: S.tk, d: d });
+        var id = (res && res.id) || r.id;
+        await rpc('prumo_rede_extra_salvar', { p_token: S.tk, p_rede: id, d: { produto: p, drive_url: $('r-drive').value.trim(),
+          nome_curto: $('r-curto').value, prefixo_hoteis: p === 'hotel' ? '' : $('r-pref').value, hoteis_plano: plano } });
+        await carregar();
+        try { IMP.extra = (await rpc('prumo_redes_extra', { p_token: S.tk })) || {}; } catch (e) {}
+        fecharModal();
+        S.v = 'implantar';
+        document.querySelectorAll('.nav[data-v]').forEach(function(x){ x.classList.toggle('on', x.dataset.v === 'implantar'); });
+        render();
+        toast(novo ? 'Cliente cadastrado. Próximo passo: o banco no Supabase.' : 'Cadastro salvo.');
+      } catch (e) { $('r-msg').innerHTML = '<div class="erro">' + esc(msgErro(e)) + '</div>'; bt.disabled = false; }
+    });
+  };
+
+  /* hotel avulso (Hotéis da rede): identificador sem o prefixo e endereço pelo caminho */
+  window.hotelForm = function(k){
+    var r = S.d.redes[HR], h = k >= 0 ? r.hoteis[k] : null, ex = IMP.extra[r.id] || {};
+    modal(h ? 'Editar hotel' : 'Adicionar hotel · ' + r.nome, '<form class="form" id="f-hot">' +
+      campo('h-nome', 'Nome do hotel', h ? h.nome : '', 'text', { attrs: 'required minlength="4"' }) +
+      campo('h-slug', 'Identificador', h ? h.slug : '', 'text', { attrs: (h ? 'disabled ' : '') + 'pattern="[a-z0-9][a-z0-9-]{1,39}" required', dica: 'Vira o endereço do hotel. Não muda depois.' }) +
+      (h ? '<label class="chk full"><input type="checkbox" id="h-at"' + (h.ativo ? ' checked' : '') + '> Hotel ativo</label>' :
+        campo('h-adm', 'Senha do usuário ADM do hotel', '', 'password', { attrs: 'minlength="8" required autocomplete="new-password"', dica: 'O gerente entra com usuário ADM e essa senha. Mínimo 8 caracteres.' }) +
+        '<div class="aviso info full"><i class="ti ti-info-circle" aria-hidden="true"></i><div id="h-end">O hotel entra na hora no menu e no Dashboard da rede, com o sistema limpo.</div></div>') +
+      '<div class="full" id="h-msg"></div><div class="full barra-acoes"><button type="button" class="btn" onclick="hoteis(HR)">Voltar</button><button class="btn pri" type="submit">' + (h ? 'Salvar' : 'Adicionar hotel') + '</button></div></form>');
+    if (!h) {
+      var mexido = false;
+      var mostra = function(){ $('h-end').innerHTML = 'O hotel entra na hora no menu e no Dashboard da rede, com o sistema limpo. Endereço: <b>' + esc((SITE + r.slug + '/' + ($('h-slug').value || 'identificador') + '/').replace('https://', '')) + '</b>'; };
+      $('h-nome').addEventListener('input', function(){ if (!mexido) $('h-slug').value = slugDe(this.value, ex.prefixo_hoteis || ''); mostra(); });
+      $('h-slug').addEventListener('input', function(){ mexido = true; mostra(); });
+      mostra();
+    }
+    $('f-hot').addEventListener('submit', async function(ev){
+      ev.preventDefault(); var bt = ev.target.querySelector('.btn.pri'); bt.disabled = true;
+      var nome = $('h-nome').value.trim(), slug = h ? h.slug : $('h-slug').value.trim();
+      try {
+        if (!h && r.limite_hoteis) { var at = (r.hoteis || []).filter(function(x){ return x.ativo && !x.lixeira; }).length; if (at >= r.limite_hoteis && !confirmar('A licença cobre ' + r.limite_hoteis + ' hotéis e já há ' + at + ' em uso. Adicionar mesmo assim?')) { bt.disabled = false; return; } }
+        await redeRpc(r, 'prumo_hotel_salvar', { h_slug: slug, h_nome: nome, h_ativo: h ? $('h-at').checked : true, h_novo: !h, p_adm_senha: h ? null : $('h-adm').value });
+        await rpc('prumo_registrar', { p_token: S.tk, p_rede: r.id, p_acao: h ? 'hotel_editado' : 'hotel_adicionado', p_det: { hotel: nome, slug: slug } });
+        await atualizarRedeCore(HR); render(); hoteis(HR, h ? 'Hotel salvo.' : nome + ' adicionado.');
+      } catch (e) { $('h-msg').innerHTML = '<div class="erro">' + esc(msgErro(e)) + '</div>'; bt.disabled = false; }
+    });
+  };
+
+  /* cria no banco do cliente os hotéis que vieram do cadastro */
+  window.impCriarPlano = function(i){
+    var r = S.d.redes[i], ex = IMP.extra[r.id] || {};
+    var falta = (ex.hoteis_plano || []).filter(function(p){ return !(r.hoteis || []).some(function(h){ return h.slug === p.slug; }); });
+    if (!falta.length) { toast('Nada a criar.'); return; }
+    modal('Criar ' + (falta.length > 1 ? 'hotéis' : 'hotel') + ' · ' + r.nome,
+      '<ul style="margin:0 0 12px;padding-left:20px;font-size:14px;line-height:1.7">' + falta.map(function(p){
+        return '<li><b>' + esc(p.nome) + '</b> · ' + esc((SITE + r.slug + '/' + (ex.produto === 'hotel' ? '' : p.slug + '/')).replace('https://', '')) + '</li>'; }).join('') + '</ul>' +
+      '<form class="form" id="f-plano">' +
+      campo('pl-s', 'Senha inicial do usuário ADM' + (falta.length > 1 ? ' (vale para os ' + falta.length + ' hotéis)' : ''), '', 'password', { full: true, attrs: 'minlength="8" required autocomplete="new-password"', dica: 'O gerente entra com usuário ADM e essa senha e troca depois. Mínimo 8 caracteres.' }) +
+      campo('pl-c', 'Repita a senha', '', 'password', { full: true, attrs: 'minlength="8" required autocomplete="new-password"' }) +
+      '<div class="full" id="pl-msg"></div><div class="full barra-acoes"><button type="button" class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" type="submit"><i class="ti ti-building-plus" aria-hidden="true"></i> Criar</button></div></form>');
+    $('f-plano').addEventListener('submit', async function(ev){
+      ev.preventDefault(); var bt = ev.target.querySelector('.btn.pri'), m = $('pl-msg');
+      if ($('pl-s').value !== $('pl-c').value) { m.innerHTML = '<div class="erro">As senhas não conferem.</div>'; return; }
+      bt.disabled = true; var feitos = [], erros = [];
+      for (var k = 0; k < falta.length; k++) {
+        var p = falta[k];
+        m.innerHTML = '<div class="vazio">Criando ' + esc(p.nome) + ' (' + (k + 1) + ' de ' + falta.length + ')...</div>';
+        try {
+          await redeRpc(r, 'prumo_hotel_salvar', { h_slug: p.slug, h_nome: p.nome, h_ativo: true, h_novo: true, p_adm_senha: $('pl-s').value });
+          await rpc('prumo_registrar', { p_token: S.tk, p_rede: r.id, p_acao: 'hotel_adicionado', p_det: { hotel: p.nome, slug: p.slug, origem: 'cadastro' } });
+          feitos.push(p.nome);
+        } catch (e) { var t = msgErro(e); if (/ja existe/.test(t)) feitos.push(p.nome); else erros.push(p.nome + ': ' + t); }
+      }
+      try { await atualizarRedeCore(i); } catch (e) {}
+      await carregarImp(); render();
+      m.innerHTML = (feitos.length ? '<div class="okmsg">Criado' + (feitos.length > 1 ? 's' : '') + ': ' + esc(feitos.join(', ')) + '.</div>' : '') +
+        (erros.length ? '<div class="erro">' + esc(erros.join(' · ')) + '</div>' : '');
+      bt.disabled = false; bt.textContent = 'Fechar'; bt.onclick = function(e){ e.preventDefault(); fecharModal(); };
+    });
   };
 })();
