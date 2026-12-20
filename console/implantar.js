@@ -73,6 +73,13 @@
         return '<article class="painel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">' + esc(r.nome) + '</h2>' + pillStatus(r.status) + '</div>' +
           '<p style="font-size:14px;color:var(--mut);margin:8px 0 0">Rede com sistema próprio, publicado fora da Prumo. A migração para o endereço único é feita à parte, com cuidado.</p></article>';
       }
+      if (r.status === 'encerrada') {
+        return '<article class="painel" style="margin-top:14px;opacity:.85"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><h2 style="margin:0">' + esc(r.nome) + '</h2>' + pillStatus(r.status) + '</div>' +
+          '<p style="font-size:14px;color:var(--mut);margin:8px 0 0">Cliente encerrado. Os códigos não abrem mais o sistema, o monitoramento está desligado e a central não guarda mais o acesso ao banco dele. Os dados continuam no Supabase do cliente.</p>' +
+          '<div style="border-top:1px solid var(--s3);padding-top:12px;margin-top:12px;display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap">' +
+          '<button class="btn sm" onclick="impDesinstalar(' + i + ')"><i class="ti ti-database-off" aria-hidden="true"></i> Desinstalador</button>' +
+          '<button class="btn sm del" onclick="impExcluir(' + i + ')"><i class="ti ti-trash" aria-hidden="true"></i> Excluir rede</button></div></article>';
+      }
       var temBanco = !!r.supabase_url;
       var instalado = !!r.conectada;
       var hs = (r.hoteis || []).filter(function(h){ return h.ativo && !h.lixeira; });
@@ -105,8 +112,11 @@
       return '<article class="painel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap">' +
         '<h2 style="margin:0">' + esc(r.nome) + '</h2>' + pillStatus(r.status) + '</div><ol style="list-style:none;margin:10px 0 0;padding:0">' + passos + '</ol>' +
         '<div style="border-top:1px solid var(--s3);padding-top:12px;margin-top:4px;display:flex;justify-content:flex-end">' +
-        (IMP.protegidas[r.id] ? '<span style="font-size:13px;color:var(--mut)"><i class="ti ti-lock" aria-hidden="true"></i> Rede protegida: não pode ser excluída pelo Console.</span>' :
-          '<button class="btn sm del" onclick="impExcluir(' + i + ')"><i class="ti ti-trash" aria-hidden="true"></i> Excluir rede</button>') +
+        (IMP.protegidas[r.id] ? '<span style="font-size:13px;color:var(--mut)"><i class="ti ti-lock" aria-hidden="true"></i> Rede protegida: não pode ser encerrada nem excluída pelo Console.</span>' :
+          r.status === 'encerrada' ?
+            '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" onclick="impDesinstalar(' + i + ')"><i class="ti ti-database-off" aria-hidden="true"></i> Desinstalador</button>' +
+            '<button class="btn sm del" onclick="impExcluir(' + i + ')"><i class="ti ti-trash" aria-hidden="true"></i> Excluir rede</button></div>' :
+            '<button class="btn sm del" onclick="impEncerrar(' + i + ')"><i class="ti ti-door-exit" aria-hidden="true"></i> Encerrar cliente</button>') +
         '</div></article>';
     }).join('');
     return topo + instal + (R.length ? cards : '<section class="painel" style="margin-top:14px"><div class="vazio">Nenhuma rede ainda. Comece por "Nova rede".</div></section>');
@@ -266,6 +276,54 @@
       await carregar(); await carregarImp();
     } catch (e) { toast(msgErro(e)); }
     b.disabled = false;
+  };
+
+  window.impEncerrar = function(i){
+    var r = S.d.redes[i];
+    modal('Encerrar cliente · ' + r.nome,
+      '<div class="aviso" style="background:var(--urg-bg);color:var(--urg)"><i class="ti ti-door-exit" aria-hidden="true"></i><div>' +
+      'Ao encerrar <b>' + esc(r.nome) + '</b>, na hora:<br>· os códigos e o endereço da Prumo param de abrir o sistema (em até 1 minuto);<br>' +
+      '· o monitoramento e os alertas desta rede são desligados;<br>· a central apaga o token que dava acesso ao banco do cliente.<br>' +
+      'Os dados e fotos continuam no Supabase do cliente. Para voltar, é preciso reinstalar.</div></div>' +
+      '<div class="campo full" style="margin-top:12px"><label for="en-mot">Motivo (fica registrado na atividade)</label><input id="en-mot" type="text" placeholder="Ex.: fim de contrato, desacordo contratual"></div>' +
+      '<div class="campo full" style="margin-top:12px"><label for="en-nome">Para confirmar, digite o nome da rede: <b>' + esc(r.nome) + '</b></label><input id="en-nome" type="text" autocomplete="off"></div>' +
+      '<div class="barra-acoes" style="margin-top:14px"><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn del" id="en-b" disabled><i class="ti ti-door-exit" aria-hidden="true"></i> Encerrar cliente</button></div>');
+    function ok(){ $('en-b').disabled = $('en-nome').value.trim() !== r.nome || !$('en-mot').value.trim(); }
+    $('en-nome').oninput = ok; $('en-mot').oninput = ok;
+    $('en-b').onclick = async function(){
+      this.disabled = true;
+      try {
+        var res = await rpc('prumo_cliente_encerrar', { p_token: S.tk, p_rede: r.id, p_confirma: $('en-nome').value.trim(), p_motivo: $('en-mot').value.trim() });
+        await carregar();
+        $('m-c').innerHTML = '<div class="okmsg">' + esc(r.nome) + ' foi encerrada. O acesso pelo app já está cortado.</div>' +
+          '<p style="font-size:14px;margin:14px 0 6px"><b>Falta fazer por fora do Console:</b></p><ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.7">' +
+          (res.referencia ?
+            '<li>Este banco é o <b>banco de referência do produto</b> (de onde sai o instalador). Ele é da Prumo: <b>não</b> rode o desinstalador nem apague o projeto.</li>' :
+            '<li>Se o contrato prevê, rode o <b>Desinstalador</b> no banco do cliente (tira o sistema e mantém os dados).</li>' +
+            '<li>No Supabase, entre na organização do cliente e saia dela com a conta prumo@athosadm.com.br (Organization settings > Team > Leave). A partir daí a Prumo não enxerga mais o banco' + (res.banco ? ' <code>' + esc(res.banco) + '</code>' : '') + '.</li>') +
+          '<li>Quando quiser limpar a lista, use <b>Excluir rede</b> no cartão dela.</li></ol>' +
+          '<div class="barra-acoes" style="margin-top:14px"><button class="btn pri" onclick="fecharModal();render()">Fechar</button></div>';
+      } catch (e) { toast(msgErro(e)); this.disabled = false; }
+    };
+  };
+
+  window.impDesinstalar = async function(i){
+    var r = S.d.redes[i];
+    modal('Desinstalador · ' + r.nome, '<div class="vazio">Preparando...</div>');
+    try {
+      IMP.desinst = await rpc('prumo_desinstalador_sql', { p_token: S.tk });
+      $('m-c').innerHTML =
+        '<div class="aviso"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div>Tira do banco do cliente tudo o que é do sistema Prumo (funções, gatilhos, regras de acesso, tarefas agendadas) e <b>mantém todas as tabelas, dados e fotos</b>. ' +
+        'Depois disso, o cliente vê e exporta os dados pelo painel do Supabase dele. Só rode com autorização prevista em contrato. ' +
+        '<b>Nunca</b> rode no banco de referência do produto (prumo-demo-vale-verde).</div></div>' +
+        '<ol style="margin:12px 0 0;padding-left:20px;font-size:14px;line-height:1.7"><li>Abra o SQL Editor do projeto do cliente' + (refDoUrl(r.supabase_url) ? ' (<code>' + esc(refDoUrl(r.supabase_url)) + '</code>)' : '') + '.</li>' +
+        '<li>Cole o desinstalador e clique em Run. Deve aparecer "Sistema Prumo removido. Tabelas e dados mantidos."</li>' +
+        '<li>Depois, saia da organização do cliente com a conta da Prumo.</li></ol>' +
+        '<div class="barra-acoes" style="margin-top:14px"><button class="btn pri" onclick="impCopiarDesinst()"><i class="ti ti-copy" aria-hidden="true"></i> Copiar desinstalador</button></div>';
+    } catch (e) { $('m-c').innerHTML = '<div class="erro">' + esc(msgErro(e)) + '</div>'; }
+  };
+  window.impCopiarDesinst = function(){
+    navigator.clipboard.writeText(IMP.desinst || '').then(function(){ toast('Desinstalador copiado.'); }, function(){ toast('Não deu para copiar.'); });
   };
 
   window.impExcluir = function(i){
