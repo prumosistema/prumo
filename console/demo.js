@@ -3,7 +3,7 @@
 (function(){
   var DM = null, carregando = false;
   var PLAY = 'https://play.google.com/store/apps/details?id=app.prumo.manutencao';
-  var DEMO_URL = 'https://athosadm.com.br/prumo/vale-verde-demo/';
+  var ENTRADA = 'https://prumo-app.prumo-4cc.workers.dev/';
 
   var ref = document.querySelector('.nav[data-v="contratos"]') || document.querySelector('.nav[data-v="implantar"]') || document.querySelector('.nav[data-v="redes"]');
   var bt = document.createElement('button');
@@ -86,7 +86,7 @@
       'Seu acesso de demonstração ao Prumo está liberado até ' + exp + '.\n\n' +
       'Código: ' + d.numero + '\n\n' +
       'No celular: instale o App Prumo pela Google Play (' + PLAY + ') e digite o código.\n' +
-      'No computador: ' + DEMO_URL + '\n\n' +
+      'No computador: ' + ENTRADA + 'sistema/?c=' + d.numero + ' (já entra com o código). Se preferir, abra ' + ENTRADA + ' e digite o código.\n\n' +
       'A demonstração usa o Grupo Vale Verde, uma rede fictícia com três hotéis. Pode abrir chamados, mudar e testar à vontade: os dados voltam ao original toda madrugada.\n\n' +
       'Qualquer dúvida, é só responder.\n\nEquipe Prumo\nprumo@athosadm.com.br';
     modal('Mensagem para ' + d.nome, '<textarea id="dm-txt" rows="14" style="width:100%;height:320px;font:inherit;padding:10px;border:1px solid var(--s3);border-radius:8px">' + esc(txt) + '</textarea>' +
