@@ -404,7 +404,72 @@
       '<div id="kit"><p style="font-size:14px;margin:0 0 6px"><b>' + esc(r.nome) + '</b> · ' + (ehHotel ? 'Prumo Hotel' : 'Prumo Controle') + '</p>' +
       '<p style="font-size:13px;color:var(--mut);margin:0 0 8px">No computador: abrir o endereço. No celular: ler o QR e, no menu do navegador, "Adicionar à tela inicial", ou instalar o app Prumo (Google Play) e digitar o código de 6 dígitos.</p>' +
       linhas + '</div>' +
-      '<div class="barra-acoes" style="margin-top:14px"><button class="btn pri" onclick="impImprimir()"><i class="ti ti-printer" aria-hidden="true"></i> Imprimir</button></div>');
+      '<div class="barra-acoes" style="margin-top:14px;flex-wrap:wrap"><button class="btn" onclick="impImprimir()"><i class="ti ti-printer" aria-hidden="true"></i> Imprimir lista</button>' +
+      '<button class="btn pri" onclick="impCartela(' + i + ')"><i class="ti ti-id-badge-2" aria-hidden="true"></i> Cartela por hotel (PDF)</button>' +
+      '<button class="btn" onclick="impBoasVindas(' + i + ')"><i class="ti ti-mail" aria-hidden="true"></i> E-mail de boas-vindas</button></div>');
+  };
+  var PLAY = 'https://play.google.com/store/apps/details?id=app.prumo.manutencao';
+  // Uma pagina por hotel: codigo grande, QR do endereco e QR do app. "Salvar como PDF" na janela de impressao.
+  window.impCartela = async function(i){
+    var r = S.d.redes[i], c = IMP.codigos[r.id];
+    if (!c || !c.publicada) { toast('Publique a rede primeiro.'); return; }
+    try { await carregarQR(); } catch (e) { toast('Não consegui carregar o gerador de QR. Tente de novo.'); return; }
+    var caminho = c.caminho || (SITE + r.slug + '/'), ehHotel = c.produto === 'hotel', qrApp = qrSvg(PLAY);
+    var pags = (c.numeros || []).map(function(x){
+      var url = x.hotel && !ehHotel ? caminho + x.hotel + '/' : caminho;
+      var nome = x.hotel ? x.nome : (r.nome + ' · gerência');
+      return '<section class="pg"><div class="topo"><div class="marca">prumo<span>.</span></div><div class="sub">Manutenção</div></div>' +
+        '<h1>' + esc(nome) + '</h1><p class="lead">' + esc(x.hotel ? 'Sistema de manutenção do hotel' : 'Prumo Controle: escolha de hotéis e Dashboard da rede') + '</p>' +
+        '<div class="cod"><div class="rot">Código no App Prumo</div><div class="num">' + esc(String(x.numero).replace(/(\d{3})(\d{3})/, '$1 $2')) + '</div></div>' +
+        '<div class="qrs"><div class="q">' + qrApp + '<b>1. Baixe o App Prumo</b><span>Android, na Google Play</span></div>' +
+        '<div class="q">' + qrSvg(url) + '<b>Ou abra no navegador</b><span>' + esc(url.replace('https://', '')) + '</span></div></div>' +
+        '<ol><li>Instale o App Prumo e digite o código acima na primeira abertura.</li><li>Entre com o seu usuário e senha, passados pelo administrador do hotel.</li>' +
+        '<li>Ative o alerta para receber os chamados urgentes no celular.</li></ol>' +
+        '<div class="rod">Prumo · Athos Apoio Administrativo · prumo@athosadm.com.br</div></section>';
+    }).join('');
+    var w = window.open('', '_blank'); if (!w) { toast('Libere pop-ups para imprimir.'); return; }
+    w.document.write('<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prumo · Cartelas · ' + esc(r.nome) + '</title><style>' +
+      '@page{size:A4;margin:14mm}*{box-sizing:border-box}body{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#0E1116;margin:0}' +
+      '.pg{page-break-after:always;break-after:page;min-height:260mm;display:flex;flex-direction:column;padding:6mm 4mm}.pg:last-child{page-break-after:auto;break-after:auto}' +
+      '.topo{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid #0E1116;padding-bottom:8px}.marca{font-size:30px;font-weight:800;letter-spacing:-.02em}.marca span{color:#2F8F6B}.sub{font-size:14px;color:#555;text-transform:uppercase;letter-spacing:.12em}' +
+      'h1{font-size:34px;margin:26px 0 6px;line-height:1.15}.lead{font-size:16px;color:#444;margin:0 0 22px}' +
+      '.cod{border:2px solid #0E1116;border-radius:14px;padding:18px 22px;text-align:center}.rot{font-size:14px;text-transform:uppercase;letter-spacing:.1em;color:#555}.num{font-size:64px;font-weight:800;letter-spacing:.08em;margin-top:4px}' +
+      '.qrs{display:flex;gap:18px;margin:24px 0}.q{flex:1;border:1px solid #ccc;border-radius:12px;padding:14px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}.q svg{width:150px;height:150px}.q b{font-size:15px;margin-top:6px}.q span{font-size:12px;color:#555;word-break:break-all}' +
+      'ol{font-size:15px;line-height:1.6;padding-left:20px;margin:0}.rod{margin-top:auto;font-size:11px;color:#777;border-top:1px solid #ddd;padding-top:8px}' +
+      '</style></head><body>' + pags + '</body></html>');
+    w.document.close(); w.focus(); setTimeout(function(){ w.print(); }, 400);
+  };
+  // Texto pronto para enviar ao cliente. Nao leva senha: a senha do ADM e passada por telefone.
+  window.impBoasVindas = function(i){
+    var r = S.d.redes[i], c = IMP.codigos[r.id];
+    if (!c || !c.publicada) { toast('Publique a rede primeiro.'); return; }
+    var caminho = c.caminho || (SITE + r.slug + '/'), ehHotel = c.produto === 'hotel';
+    var ger = (c.numeros || []).filter(function(x){ return !x.hotel; })[0];
+    var linhas = (c.numeros || []).filter(function(x){ return x.hotel; }).map(function(x){
+      return '- ' + x.nome + ': ' + (ehHotel ? caminho : caminho + x.hotel + '/') + ' · código no app: ' + x.numero;
+    }).join('\n');
+    var assunto = 'Bem-vindo ao Prumo · ' + r.nome;
+    var corpo = 'Olá' + (r.contato_nome ? ', ' + r.contato_nome.split(' ')[0] : '') + '!\n\n' +
+      'O sistema de manutenção Prumo de ' + r.nome + ' está pronto. Seguem os acessos:\n\n' +
+      (ehHotel ? '' : 'Prumo Controle (gerência da rede): ' + caminho + (ger ? ' · código no app: ' + ger.numero : '') + '\n\n') +
+      (ehHotel ? 'Hotel:\n' : 'Hotéis:\n') + linhas + '\n\n' +
+      'No celular: instale o App Prumo pela Google Play (' + PLAY + ') e digite o código do hotel na primeira abertura. No computador, use o endereço do hotel.\n\n' +
+      'Primeiro acesso: cada hotel tem o usuário ADM, com a senha que combinamos por telefone. Com ele, o administrador cadastra a equipe, os apartamentos e as áreas.\n\n' +
+      'Em anexo vão as cartelas com os códigos e QR de cada hotel, para deixar na manutenção e na recepção.\n\n' +
+      'Qualquer dúvida, é só responder este e-mail.\n\nAbraço,\nEquipe Prumo\nprumo@athosadm.com.br';
+    modal('E-mail de boas-vindas · ' + r.nome,
+      '<div class="campo full"><label for="bv-para">Para</label><input id="bv-para" type="email" value="' + esc(r.contato_email || '') + '"></div>' +
+      '<div class="campo full" style="margin-top:10px"><label for="bv-ass">Assunto</label><input id="bv-ass" type="text" value="' + esc(assunto) + '"></div>' +
+      '<div class="campo full" style="margin-top:10px"><label for="bv-txt">Mensagem</label><textarea id="bv-txt" rows="14" style="width:100%;height:320px;font:inherit;padding:10px;border:1px solid var(--s3);border-radius:8px">' + esc(corpo) + '</textarea></div>' +
+      '<p style="font-size:13px;color:var(--mut);margin-top:8px">A senha do ADM não vai no e-mail. Anexe o PDF das cartelas antes de enviar.</p>' +
+      '<div class="barra-acoes" style="margin-top:12px;flex-wrap:wrap"><button class="btn" id="bv-cp"><i class="ti ti-copy" aria-hidden="true"></i> Copiar texto</button>' +
+      '<button class="btn pri" id="bv-gm"><i class="ti ti-brand-gmail" aria-hidden="true"></i> Abrir no Gmail</button></div>');
+    $('bv-cp').onclick = function(){ navigator.clipboard.writeText($('bv-txt').value).then(function(){ toast('Texto copiado.'); }, function(){ toast('Não consegui copiar.'); }); };
+    $('bv-gm').onclick = function(){
+      var u = 'https://mail.google.com/mail/?view=cm&fs=1' + ($('bv-para').value ? '&to=' + encodeURIComponent($('bv-para').value) : '') +
+        '&su=' + encodeURIComponent($('bv-ass').value) + '&body=' + encodeURIComponent($('bv-txt').value);
+      window.open(u, '_blank', 'noopener');
+    };
   };
   window.impImprimir = function(){
     var k = $('kit'); if (!k) return;

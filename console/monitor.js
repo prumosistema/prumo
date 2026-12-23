@@ -59,15 +59,28 @@
         (r.cuidado_ate ? ' · cuidado até ' + new Date(r.cuidado_ate).toLocaleDateString('pt-BR') : '') + '</p>';
     }
     if (!p || !p.hoteis || !p.hoteis.length) return lic;
-    return lic + '<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Hotel</th><th>Último acesso</th><th class="n">Pessoas 7 dias</th><th class="n">Usuários</th><th class="n">Abertos</th><th class="n">Atrasados</th><th class="n">Urgentes</th><th class="n">Concluídos 30 d</th><th class="n">Tempo médio</th></tr></thead><tbody>' +
+    var cad = {}; (r.hoteis || []).forEach(function(x){ cad[x.slug] = x; });
+    function aptos(h){
+      var c = cad[h.slug] || {}, a = Number(c.aptos) || 0, k = Number(c.aptos_contratados) || 0;
+      if (!k) return a ? n(a) + ' <span style="color:var(--mut)">/ sem contrato</span>' : '—';
+      return a > k ? '<b style="color:var(--urg)">' + n(a) + ' / ' + n(k) + '</b>' : n(a) + ' / ' + n(k);
+    }
+    function apar(h){
+      if (h.aparelhos == null) return '<span style="color:var(--mut)">—</span>';
+      if (!h.aparelhos) return '<span class="pill warn">0</span>';
+      return n(h.aparelhos) + (h.aparelhos_app ? ' <span style="color:var(--mut)">(' + n(h.aparelhos_app) + ' no app)</span>' : '');
+    }
+    return lic + '<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Hotel</th><th>Último acesso</th><th class="n">Pessoas 7 dias</th><th class="n">Usuários</th><th class="n">Aptos / contrato</th><th class="n">Alerta ligado</th><th class="n">Abertos</th><th class="n">Atrasados</th><th class="n">Urgentes</th><th class="n">Concluídos 30 d</th><th class="n">Tempo médio</th></tr></thead><tbody>' +
       p.hoteis.map(function(h){
         var parado = !h.ultimo_acesso || (Date.now() - new Date(h.ultimo_acesso).getTime()) > 7 * 864e5;
         return '<tr><td>' + esc(h.nome) + '</td><td>' + (parado ? '<span class="pill warn">' + quando(h.ultimo_acesso) + '</span>' : quando(h.ultimo_acesso)) + '</td>' +
-          '<td class="n">' + n(h.pessoas_7d) + '</td><td class="n">' + n(h.usuarios) + '</td><td class="n">' + n(h.abertos) + '</td>' +
+          '<td class="n">' + n(h.pessoas_7d) + '</td><td class="n">' + n(h.usuarios) + '</td><td class="n">' + aptos(h) + '</td><td class="n">' + apar(h) + '</td><td class="n">' + n(h.abertos) + '</td>' +
           '<td class="n">' + (h.atrasados ? '<b style="color:var(--urg)">' + n(h.atrasados) + '</b>' : '0') + '</td>' +
           '<td class="n">' + n(h.urgentes) + '</td><td class="n">' + n(h.concluidos_30d) + '</td><td class="n">' + horas(h.tempo_medio_h) + '</td></tr>';
       }).join('') + '</tbody></table></div>' +
-      '<p style="font-size:13px;color:var(--mut);margin-top:6px">Prumo Controle: último acesso ' + quando(p.controle_ultimo_acesso) + '. Atrasado: aberto há mais de 3 dias ou com data prevista vencida.</p>';
+      '<p style="font-size:13px;color:var(--mut);margin-top:6px">Prumo Controle: último acesso ' + quando(p.controle_ultimo_acesso) + (p.controle_aparelhos != null ? ', ' + n(p.controle_aparelhos) + ' aparelho(s) com alerta' : '') +
+      '. Atrasado: aberto há mais de 3 dias ou com data prevista vencida. Alerta ligado: celulares e computadores inscritos para receber o alerta' +
+      (p.hoteis[0] && p.hoteis[0].aparelhos == null ? ' (o banco desta rede ainda não informa; entra na próxima atualização do monitor dela)' : '') + '.</p>';
   }
 
   function badge(){
@@ -122,13 +135,44 @@
           : '<button class="btn sm esc" onclick="monLigar(' + i + ',true)"><i class="ti ti-player-play" aria-hidden="true"></i> Monitorar</button>') +
         '</div></article>';
     }).join('');
-    var hist = '<section class="painel" style="margin-top:14px"><h2>Acessos de suporte</h2>' +
+    var hist = cfBloco() + '<section class="painel" style="margin-top:14px"><h2>Acessos de suporte</h2>' +
       (SUP && SUP.length ? '<div class="tbl-wrap"><table><thead><tr><th>Quando</th><th>Rede</th><th>Onde</th><th class="n">Horas</th><th>Motivo</th></tr></thead><tbody>' +
         SUP.map(function(s){ return '<tr><td>' + dt(s.em) + '</td><td>' + esc(s.rede) + '</td><td>' + esc(s.tipo === 'portal' ? 'Prumo Controle' : s.hotel) + '</td><td class="n">' + esc(s.horas) + '</td><td>' + esc(s.motivo) + (s.http && s.http !== 200 ? ' <span class="pill bad">falhou</span>' : '') + '</td></tr>'; }).join('') +
         '</tbody></table></div>' : '<div class="vazio">Nenhum acesso de suporte ainda.</div>') +
       '<p style="font-size:13px;color:var(--mut);margin-top:10px">Cada entrada fica registrada aqui e também no banco do hotel.</p></section>';
     return topo + alertas + cards + hist;
   }
+
+  function cfBloco(){
+    var cf = MON.cloudflare || {}, lim = cf.limite || 100000, D = cf.dias || [];
+    var h = '<section class="painel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">Cloudflare · pedidos por dia</h2>' +
+      (cf.configurado ? '<button class="btn sm" onclick="monCf(this)"><i class="ti ti-refresh" aria-hidden="true"></i> Atualizar</button>' : '') + '</div>';
+    if (!cf.configurado) {
+      return h + '<p style="font-size:14px;margin-top:10px">O plano grátis atende até 100.000 pedidos por dia, somando todos os endereços athosadm.com.br/prumo. Para a central acompanhar, falta um token de leitura do Cloudflare:</p>' +
+        '<ol style="font-size:14px;margin:6px 0 0;padding-left:18px"><li>No Cloudflare da Prumo, em <b>Manage Account › Account API Tokens</b>, crie um token com a permissão <b>Account Analytics: Read</b>.</li>' +
+        '<li>No Supabase da central, em <b>Project Settings › Vault</b>, guarde o token com o nome <code>prumo_cloudflare_token</code>.</li>' +
+        '<li>A leitura passa a rodar sozinha a cada hora e avisa aqui quando passar de 80% do limite.</li></ol></section>';
+    }
+    var hoje = D[0] && D[0].dia === new Date().toISOString().slice(0, 10) ? Number(D[0].pedidos) : 0, pct = Math.min(100, Math.round(hoje / lim * 100));
+    h += '<p style="font-size:14px;margin-top:10px"><b>Hoje:</b> ' + n(hoje) + ' de ' + n(lim) + ' (' + pct + '%)' + (cf.atualizado_em ? ' · lido ' + dt(cf.atualizado_em) : '') + '</p>' +
+      '<div style="height:10px;border-radius:6px;background:var(--s3);overflow:hidden;margin-top:6px"><div style="height:100%;width:' + pct + '%;background:' + (pct >= 80 ? 'var(--urg)' : 'var(--ok,#2F8F6B)') + '"></div></div>';
+    if (D.length) h += '<div class="tbl-wrap" style="margin-top:10px"><table><thead><tr><th>Dia (UTC)</th><th class="n">Pedidos</th><th class="n">% do limite</th></tr></thead><tbody>' +
+      D.map(function(d){ return '<tr><td>' + esc(String(d.dia).split('-').reverse().join('/')) + '</td><td class="n">' + n(d.pedidos) + '</td><td class="n">' + Math.round(Number(d.pedidos) / lim * 100) + '%</td></tr>'; }).join('') + '</tbody></table></div>';
+    else h += '<p style="font-size:13px;color:var(--mut);margin-top:8px">Ainda sem leitura. Clique em Atualizar.</p>';
+    if (cf.ultimo_erro) h += '<p style="font-size:13px;color:var(--urg);margin-top:8px">Última leitura falhou: ' + esc(cf.ultimo_erro) + '</p>';
+    return h + '<p style="font-size:13px;color:var(--mut);margin-top:8px">O Cloudflare zera a contagem à meia-noite UTC (21h em Brasília).</p></section>';
+  }
+  window.monCf = async function(b){
+    if (b) b.disabled = true;
+    try {
+      var r = await rpc('prumo_cf_agora', { p_token: S.tk });
+      if (!r || !r.ok) throw new Error('Token do Cloudflare não configurado.');
+      await new Promise(function(res){ setTimeout(res, 5000); });
+      await rpc('prumo_cf_coletar', { p_token: S.tk });
+      await carregarMonitor();
+    } catch (e) { toast(msgErro(e)); }
+    if (b) b.disabled = false;
+  };
 
   window.monAgora = async function(b){
     if (b) b.disabled = true;
