@@ -34,7 +34,8 @@
         rpc('prumo_monitor', { p_token: S.tk }).catch(function(){ return null; }),
         rpc('prumo_rede_protegida', { p_token: S.tk }).catch(function(){ return {}; }),
         rpc('prumo_redes_extra', { p_token: S.tk }).catch(function(){ return {}; }),
-        rpc('prumo_contratos', { p_token: S.tk }).catch(function(){ return {}; })
+        rpc('prumo_contratos', { p_token: S.tk }).catch(function(){ return {}; }),
+        rpc('prumo_programas_info', { p_token: S.tk }).catch(function(){ return null; })
       ].concat(R.map(function(r){ return rpc('prumo_rede_codigos', { p_token: S.tk, p_rede: r.id }).catch(function(){ return null; }); })));
       IMP.info = res[0];
       IMP.monitor = {};
@@ -42,7 +43,8 @@
       IMP.protegidas = res[2] || {};
       IMP.extra = res[3] || {};
       IMP.contr = res[4] || {};
-      R.forEach(function(r, i){ IMP.codigos[r.id] = res[5 + i]; });
+      R.forEach(function(r, i){ IMP.codigos[r.id] = res[6 + i]; });
+      IMP.prog = res[5];
     } catch (e) { toast(msgErro(e)); }
     IMP.carregando = false;
     if (S.v === 'implantar') $('vista').innerHTML = vImplantar();
@@ -55,6 +57,40 @@
     return esc(h.nome) + ' <span style="' + (acima ? 'color:var(--urg);font-weight:700' : 'color:var(--mut)') + '">(' + a + ' de ' + c + ' aptos' + (acima ? ', acima do contratado' : '') + ')</span>';
   }
   window.impAptosTxt = aptosTxt;
+  /* programas do banco do cliente (r2-arquivos e r2-backup): situacao em cada rede */
+  function progTxt(r){
+    if (!IMP.prog) return '';
+    var x = (IMP.prog.redes || {})[r.id];
+    if (!x) return '<br>Programas de arquivos e backup: <b>falta publicar por aqui</b>.';
+    return '<br>Programas de arquivos e backup: ' + (x.atual ? 'atualizados em ' + dt(x.em) + '.' : '<b>há versão nova para publicar</b>.');
+  }
+  function telaToken(){
+    return '<div class="aviso"><i class="ti ti-key" aria-hidden="true"></i><div>Falta o token da API do Supabase no cofre da central. Isso é feito uma vez só.</div></div>' +
+      '<ol style="margin:12px 0 0;padding-left:20px;font-size:14px;line-height:1.7">' +
+      '<li>Entre no Supabase com a conta prumo@athosadm.com.br e abra <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Access Tokens</a>.</li>' +
+      '<li>Gere um token com nome "Prumo central" e validade de 1 ano, com acesso completo à conta (o Supabase chama de <b>Legacy</b>), para valer também nos projetos dos próximos clientes. Copie o valor.</li>' +
+      '<li>Abra o <a href="https://supabase.com/dashboard/project/aeviragcoynacgclgzzi/integrations/vault/secrets" target="_blank" rel="noopener">cofre (Vault) da central</a> e adicione um segredo com o nome <b>prumo_supabase_token</b> e o token como valor.</li>' +
+      '<li>Volte aqui e tente de novo.</li></ol>';
+  }
+  function progErro(e){ return /falta o token/i.test(String(e && e.message || e)) ? telaToken() : '<div class="erro">' + esc(msgErro(e)) + '</div>'; }
+  async function progPedir(tipo, rede){
+    var a = await rpc('prumo_programas_pedir', { p_token: S.tk, p_tipo: tipo, p_rede: rede || null });
+    for (var k = 0; k < 100; k++) {
+      await new Promise(function(f){ setTimeout(f, 2500); });
+      var v = await rpc('prumo_programas_ver', { p_token: S.tk, p_pedido: a.pedido });
+      if (v.status === 'ok') return v;
+      if (v.status === 'erro') throw new Error(v.detalhe || 'Não foi possível concluir.');
+    }
+    throw new Error('O publicador demorou demais. Atualize a tela e confira.');
+  }
+  window.impProgramas = async function(i, b){
+    var r = S.d.redes[i];
+    if (!confirmar('Publicar os programas de arquivos e backup no Supabase de ' + r.nome + '?')) return;
+    b.disabled = true; toast('Publicando os programas (leva até 1 minuto)...');
+    try { var v = await progPedir('publicar', r.id); toast(v.detalhe); await carregarImp(); }
+    catch (e) { modal('Publicar programas · ' + r.nome, progErro(e)); }
+    b.disabled = false;
+  };
   function refDoUrl(u){ var m = /^https:\/\/([a-z0-9]{20})\.supabase\.co/.exec(u || ''); return m ? m[1] : ''; }
   function sistemaProprio(r){ return r.sistema_url && r.sistema_url.indexOf('prumo-app.prumo-4cc.workers.dev') < 0 && !(IMP.codigos[r.id] && IMP.codigos[r.id].publicada); }
 
@@ -76,7 +112,9 @@
       '<div><h2 style="margin:0">Instalador do banco</h2><p style="font-size:14px;color:var(--mut);margin:6px 0 0">' +
       (inf && inf.versao ? 'Versão ' + inf.versao + ' de ' + dt(inf.criado_em) + ' · ' + Math.round((inf.bytes || 0) / 1024) + ' KB · gerado a partir de ' + esc(inf.origem || '') :
         (inf ? 'Nenhuma versão ainda.' : 'Carregando...')) +
-      '</p><p style="font-size:13px;color:var(--mut);margin:4px 0 0">Monta um banco novo igual ao do sistema atual, sem dados. Cada rede recebe chaves próprias e já sai pareada com a central.</p></div>' +
+      '</p><p style="font-size:13px;color:var(--mut);margin:4px 0 0">Monta um banco novo igual ao do sistema atual, sem dados. Cada rede recebe chaves próprias e já sai pareada com a central.</p>' +
+      (IMP.prog ? '<p style="font-size:13px;color:var(--mut);margin:4px 0 0">Programas (arquivos e backup): ' +
+        ((IMP.prog.programas || []).length ? IMP.prog.programas.map(function(x){ return esc(x.slug) + ' versão ' + x.versao; }).join(' · ') : 'ainda não lidos. Clique em Gerar versão nova.') + '</p>' : '') + '</div>' +
       '<button class="btn" onclick="impAtualizarInstalador(this)"><i class="ti ti-refresh" aria-hidden="true"></i> Gerar versão nova</button></div></section>';
 
     var cards = R.map(function(r, i){
@@ -111,9 +149,10 @@
           (!instalado ? '<button class="btn sm' + (atual === 2 ? ' esc' : '') + '" onclick="impAuto(' + i + ')"><i class="ti ti-wand" aria-hidden="true"></i> Instalar automaticamente</button>' : '') +
           '<button class="btn sm" onclick="redeForm(' + i + ')"><i class="ti ti-database" aria-hidden="true"></i> ' + (temBanco ? 'Ver dados do banco' : 'Preencher à mão') + '</button>', atual === 2) +
         passo(instalado, '3. Instalar o sistema no banco',
-          instalado ? 'Instalado e respondendo à central.' : 'Copie o instalador e rode uma vez no SQL Editor do projeto do cliente. Depois clique em Verificar.',
+          instalado ? 'Instalado e respondendo à central.' + progTxt(r) : 'Copie o instalador e rode uma vez no SQL Editor do projeto do cliente. Depois clique em Verificar.',
           temBanco ? '<button class="btn sm' + (atual === 3 ? ' esc' : '') + '" onclick="impInstalador(' + i + ')"><i class="ti ti-download" aria-hidden="true"></i> Instalador</button>' +
-            '<button class="btn sm" onclick="impVerificar(' + i + ',this)"><i class="ti ti-plug-connected" aria-hidden="true"></i> Verificar</button>' : '', atual === 3) +
+            '<button class="btn sm" onclick="impVerificar(' + i + ',this)"><i class="ti ti-plug-connected" aria-hidden="true"></i> Verificar</button>' +
+            (instalado && IMP.prog ? '<button class="btn sm" onclick="impProgramas(' + i + ',this)"><i class="ti ti-cloud-upload" aria-hidden="true"></i> Publicar programas</button>' : '') : '', atual === 3) +
         passo(hs.length > 0 && !plano.length, ehHotel ? '4. Hotel no banco' : '4. Hotéis',
           (hs.length ? hs.map(function(h){ return aptosTxt(r, h); }).join('<br>') : (ehHotel ? 'Cria o hotel no banco do cliente, com o usuário ADM.' : 'Cadastre os hotéis da rede. Eles entram no banco do cliente na hora.')) +
             (plano.length ? '<br>Do cadastro, falta criar: <b>' + plano.map(function(p){ return esc(p.nome); }).join(', ') + '</b>.' : ''),
@@ -147,7 +186,7 @@
   }
 
   /* ---------- instalacao automatica (API do Supabase, pela central) ---------- */
-  var ETAPAS = [['chaves', 'Ler as chaves públicas do projeto'], ['checar', 'Conferir que o projeto está vazio'], ['instalar', 'Instalar o sistema no banco'], ['conferir', 'Conferir o pareamento com a central']];
+  var ETAPAS = [['chaves', 'Ler as chaves públicas do projeto'], ['checar', 'Conferir que o projeto está vazio'], ['instalar', 'Instalar o sistema no banco'], ['conferir', 'Conferir o pareamento com a central'], ['programas', 'Publicar os programas de arquivos e backup']];
   function espera(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 
   window.impAuto = async function(i){
@@ -156,12 +195,7 @@
     try {
       var p = await rpc('prumo_auto_pronto', { p_token: S.tk });
       if (!p.token) {
-        $('m-c').innerHTML = '<div class="aviso"><i class="ti ti-key" aria-hidden="true"></i><div>Falta o token da API do Supabase no cofre da central. Isso é feito uma vez só.</div></div>' +
-          '<ol style="margin:12px 0 0;padding-left:20px;font-size:14px;line-height:1.7">' +
-          '<li>Entre no Supabase com a conta prumo@athosadm.com.br e abra <a href="https://supabase.com/dashboard/account/tokens" target="_blank" rel="noopener">Access Tokens</a>.</li>' +
-          '<li>Gere um token com nome "Prumo central" e validade de 1 ano. Copie o valor.</li>' +
-          '<li>Abra o <a href="https://supabase.com/dashboard/project/aeviragcoynacgclgzzi/integrations/vault/secrets" target="_blank" rel="noopener">cofre (Vault) da central</a> e adicione um segredo com o nome <b>prumo_supabase_token</b> e o token como valor.</li>' +
-          '<li>Volte aqui e clique em Instalar automaticamente de novo.</li></ol>';
+        $('m-c').innerHTML = telaToken();
         return;
       }
       if (!p.instalador) { $('m-c').innerHTML = '<div class="erro">Gere uma versão do instalador antes (no topo da tela de Implantação).</div>'; return; }
@@ -198,15 +232,15 @@
     } catch (e) { $('m-c').innerHTML = '<div class="erro">' + esc(msgErro(e)) + '</div>'; }
   };
 
-  function telaEtapas(atual, status, detalhe){
+  function telaEtapas(atual, status, detalhe, semProg){
     var idx = ETAPAS.findIndex(function(e){ return e[0] === atual; });
     return '<ol style="list-style:none;margin:0;padding:0">' + ETAPAS.map(function(e, k){
-      var feito = k < idx || status === 'pronto', agora = k === idx && status === 'andando', falhou = k === idx && status === 'erro';
+      var falhou = (k === idx && status === 'erro') || (semProg && e[0] === 'programas'), feito = !falhou && (k < idx || status === 'pronto'), agora = k === idx && status === 'andando';
       var ic = feito ? 'ti-circle-check' : agora ? 'ti-loader-2' : falhou ? 'ti-circle-x' : 'ti-circle-dashed';
       var cor = feito ? 'var(--sinal-t)' : falhou ? 'var(--urg)' : agora ? 'var(--noite)' : 'var(--mut)';
       return '<li style="display:flex;gap:10px;align-items:center;padding:8px 0"><i class="ti ' + ic + '" aria-hidden="true" style="font-size:20px;color:' + cor + '"></i><span>' + esc(e[1]) + '</span></li>';
     }).join('') + '</ol>' +
-    (status === 'erro' ? '<div class="erro">' + esc(detalhe) + '</div>' : status === 'pronto' ? '<div class="okmsg" style="margin-top:12px">' + esc(detalhe) + '</div>' : '<p style="font-size:13px;color:var(--mut);margin:10px 0 0">' + esc(detalhe || '') + '</p>');
+    (status === 'erro' ? '<div class="erro">' + esc(detalhe) + '</div>' : status === 'pronto' ? '<div class="' + (semProg ? 'aviso' : 'okmsg') + '" style="margin-top:12px">' + (semProg ? '<i class="ti ti-alert-triangle" aria-hidden="true"></i><div>' + esc(detalhe) + '</div>' : esc(detalhe)) + '</div>' : '<p style="font-size:13px;color:var(--mut);margin:10px 0 0">' + esc(detalhe || '') + '</p>');
   }
 
   async function impAutoRodar(i, ref){
@@ -218,7 +252,7 @@
       for (var k = 0; k < 120 && st.status === 'andando'; k++) {
         await espera(2000);
         st = await rpc('prumo_auto_avancar', { p_token: S.tk, p_id: a.id });
-        if ($('m-c')) $('m-c').innerHTML = telaEtapas(st.etapa, st.status, st.detalhe);
+        if ($('m-c')) $('m-c').innerHTML = telaEtapas(st.etapa, st.status, st.detalhe, st.status === 'pronto' && st.programas_ok !== true);
       }
       if (st.status === 'pronto') {
         await carregar();
@@ -241,7 +275,9 @@
         if (res && (res.ok || res.erro !== 'aguardando')) break;
       }
       if (!res || !res.ok) throw new Error('Não foi possível gerar (' + ((res && res.erro) || 'sem resposta') + ').');
-      toast(res.novo ? 'Versão ' + res.versao + ' gerada.' : 'Nada mudou: a versão ' + res.versao + ' continua atual.');
+      toast((res.novo ? 'Versão ' + res.versao + ' gerada.' : 'Nada mudou: a versão ' + res.versao + ' continua atual.') + ' Lendo os programas do Vale Verde...');
+      try { await progPedir('coletar'); toast('Instalador e programas atualizados.'); }
+      catch (e2) { modal('Programas', '<div class="aviso"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div>O instalador do banco está certo (versão ' + res.versao + '), mas os programas não foram lidos.</div></div>' + progErro(e2)); }
       await carregarImp();
     } catch (e) { toast(msgErro(e)); }
     b.disabled = false;
