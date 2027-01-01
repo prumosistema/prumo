@@ -2,7 +2,9 @@
    Usa a central: prumo_contratos_dados, prumo_contrato_gravar, prumo_contrato_texto, prumo_contrato_status,
    prumo_parcela_pagar, prumo_contrato_excluir, prumo_contrato_config_salvar. Modelo de texto: versao 1. */
 (function(){
-  var CT = { d: null, carregando: false };
+  var CT = { d: null };
+  AO_CARREGAR.push(function(a){ CT.d = a.contratos; CT.extra = a.extra || {}; });
+  VISTAS.contratos = vContratos;
   var TIPOS = {
     contrato_controle: 'Contrato · Prumo Controle (rede)',
     contrato_hotel: 'Contrato · Prumo Hotel (hotel ou pousada)',
@@ -14,37 +16,11 @@
   var SIT = { rascunho: ['Rascunho', 'off'], enviado: ['Enviado', 'teste'], assinado: ['Assinado', 'ok'], encerrado: ['Encerrado', 'off'], cancelado: ['Cancelado', 'off'] };
   var MESES = ['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 
-  /* ---------- menu ---------- */
-  var ref = document.querySelector('.nav[data-v="implantar"]') || document.querySelector('.nav[data-v="redes"]');
-  var bt = document.createElement('button');
-  bt.className = 'nav'; bt.dataset.v = 'contratos';
-  bt.innerHTML = '<i class="ti ti-file-certificate" aria-hidden="true"></i> Contratos';
-  if (ref) ref.insertAdjacentElement('afterend', bt);
-  bt.addEventListener('click', function(){
-    S.v = 'contratos';
-    document.querySelectorAll('.nav[data-v]').forEach(function(x){ x.classList.toggle('on', x === bt); });
-    render();
-  });
-  document.querySelectorAll('.nav[data-v]').forEach(function(b){ if (b !== bt) b.addEventListener('click', function(){ bt.classList.remove('on'); }); });
-  var renderAntes = window.render;
-  window.render = function(){
-    if (S.v === 'contratos') { $('vista').innerHTML = vContratos(); carregarCt(); return; }
-    renderAntes();
-  };
-
-  async function carregarCt(){
-    if (CT.carregando || !S.tk) return; CT.carregando = true;
-    try {
-      var res = await Promise.all([rpc('prumo_contratos_dados', { p_token: S.tk }), rpc('prumo_redes_extra', { p_token: S.tk }).catch(function(){ return {}; })]);
-      CT.d = res[0]; CT.extra = res[1] || {};
-    } catch (e) { toast(msgErro(e)); }
-    CT.carregando = false;
-    if (S.v === 'contratos') $('vista').innerHTML = vContratos();
-  }
+  async function carregarCt(){ await recarregar(); }
 
   /* ---------- utilitarios ---------- */
   function brl(v){ return 'R$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-  function dataBr(s){ if (!s) return '-'; var p = String(s).slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function dataBr(s){ if (!s) return '-'; if (String(s).length > 10) return new Date(s).toLocaleDateString('pt-BR'); var p = String(s).slice(0, 10).split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
   function hojeIso(){ var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function localData(cidade){ var d = new Date(); return (cidade || 'Canela/RS') + ', ' + d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear(); }
   function ext(n){
@@ -74,9 +50,13 @@
     if (cent) t += ' e ' + inteiro(cent) + (cent === 1 ? ' centavo' : ' centavos');
     return t;
   }
+  // a primeira parcela leva os centavos que sobram, igual ao que a central grava
+  function parcTxt(t, q){ var c = Math.round(t * 100), b = Math.floor(c / q), s = c - b * q; return s ? ', a primeira de ' + vx((b + s) / 100) + ' e as demais de ' + vx(b / 100) : ' de ' + vx(b / 100); }
   function vx(v){ return '<b>' + brl(v) + '</b> (' + esc(ext(v)) + ')'; }
-  function precoHotel(aptos, isolado){
-    var P = (CT.d && CT.d.config && CT.d.config.precos) || {}, a = Number(aptos) || 0, pre = isolado ? 'prumo_hotel_' : 'hotel_';
+  function precoHotel(aptos, isolado, pousada){
+    var P = (CT.d && CT.d.config && CT.d.config.precos) || {}, a = Number(aptos) || 0;
+    if (isolado && pousada) return Number(a <= P.pousada_ate1 ? P.pousada_f1 : a <= P.pousada_ate2 ? P.pousada_f2 : P.pousada_f3) || 0;
+    var pre = isolado ? 'prumo_hotel_' : 'hotel_';
     return Number(a <= 80 ? P[pre + 'ate80'] : a <= 200 ? P[pre + '81a200'] : P[pre + 'acima200']) || 0;
   }
   function rede(id){ return (S.d.redes || []).filter(function(r){ return r.id === id; })[0] || {}; }
@@ -88,12 +68,12 @@
   /* ---------- tela ---------- */
   function vContratos(){
     var topo = '<div class="topo"><div><h1>Contratos</h1><p>Contratos, aditivos e parcelas de cada cliente. Um hotel só entra no sistema com o documento correspondente.</p></div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="ctConfig()"><i class="ti ti-settings" aria-hidden="true"></i> Dados da Athos e preços</button>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="ctConfig()"><i class="ti ti-settings" aria-hidden="true"></i> Dados e preços</button>' +
       '<button class="btn pri" onclick="ctForm()"><i class="ti ti-file-plus" aria-hidden="true"></i> Novo documento</button></div></div>';
     if (!CT.d) return topo + '<section class="painel"><div class="vazio">Carregando...</div></section>';
     var A = CT.d.config.athos || {};
     var falta = ['cnpj', 'endereco', 'cpf', 'pix'].filter(function(k){ return !A[k]; });
-    var aviso = falta.length ? '<div class="aviso" style="margin-bottom:14px"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div>Faltam dados da Athos para os contratos (' + falta.map(function(k){ return { cnpj: 'CNPJ', endereco: 'endereço', cpf: 'CPF do representante', pix: 'chave PIX' }[k]; }).join(', ') + '). Preencha em <b>Dados da Athos e preços</b>.</div></div>' : '';
+    var aviso = falta.length ? '<div class="aviso" style="margin-bottom:14px"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div>Faltam dados da Athos para os contratos (' + falta.map(function(k){ return { cnpj: 'CNPJ', endereco: 'endereço', cpf: 'CPF do representante', pix: 'chave PIX' }[k]; }).join(', ') + '). Preencha em <b>Dados e preços</b>.</div></div>' : '';
     var C = CT.d.contratos || [];
     var porRede = {};
     C.forEach(function(c){ (porRede[c.rede_id] = porRede[c.rede_id] || []).push(c); });
@@ -105,7 +85,12 @@
       kpi('Em aberto', brl(aberto), atr ? atr + ' parcela(s) atrasada(s)' : 'sem atraso') + '</div>';
     var blocos = Object.keys(porRede).map(function(rid){
       var r = rede(rid), L = porRede[rid];
-      return '<section class="painel" style="margin-top:14px"><h2 style="margin:0 0 10px">' + esc(r.nome || 'Rede removida') + '</h2><div class="tbl-wrap"><table><thead><tr>' +
+      return '<section class="painel"><h2><a href="#cliente/' + esc(r.slug) + '">' + esc(r.nome || 'Cliente removido') + '</a></h2>' + ctTabela(L) + '</section>';
+    }).join('');
+    return topo + aviso + kp + (blocos || '<section class="painel"><div class="vazio">Nenhum documento ainda. Aceite uma proposta ou clique em Novo documento.</div></section>');
+  }
+  window.ctTabela = function(L){
+    return '<div class="tbl-wrap"><table><thead><tr>' +
         '<th>Número</th><th>Documento</th><th>Situação</th><th class="n">Total</th><th class="n">Pago</th><th>Parcelas</th><th></th></tr></thead><tbody>' +
         L.map(function(c){
           var s = SIT[c.status] || [c.status, 'off'], ps = parcelasDe(c.id), at = atrasadas(c.id);
@@ -113,10 +98,8 @@
             '<td><span class="pill ' + s[1] + '">' + s[0] + '</span></td><td class="n">' + brl(c.total) + '</td><td class="n">' + brl(pago(c.id)) + '</td>' +
             '<td>' + (ps.length ? ps.filter(function(p){ return p.paga_em; }).length + ' de ' + ps.length + (at.length ? ' <span style="color:var(--urg);font-weight:700">· ' + at.length + ' atrasada(s)</span>' : '') : '-') + '</td>' +
             '<td style="text-align:right;white-space:nowrap"><button class="btn sm" onclick="ctAbrir(\'' + c.id + '\')">Abrir</button></td></tr>';
-        }).join('') + '</tbody></table></div></section>';
-    }).join('');
-    return topo + aviso + kp + (blocos || '<section class="painel" style="margin-top:14px"><div class="vazio">Nenhum documento ainda. Comece por "Novo documento".</div></section>');
-  }
+        }).join('') + '</tbody></table></div>';
+  };
 
   /* ---------- configuracao ---------- */
   window.ctConfig = function(){
@@ -133,11 +116,14 @@
       c('cp-controle', 'Prumo Controle (rede)', P.controle, 'number') +
       c('cp-h1', 'Hotel na rede · até 80 aptos', P.hotel_ate80, 'number') + c('cp-h2', 'Hotel na rede · 81 a 200 aptos', P.hotel_81a200, 'number') + c('cp-h3', 'Hotel na rede · acima de 200', P.hotel_acima200, 'number') +
       c('cp-i1', 'Prumo Hotel isolado · até 80', P.prumo_hotel_ate80, 'number') + c('cp-i2', 'Prumo Hotel isolado · 81 a 200', P.prumo_hotel_81a200, 'number') + c('cp-i3', 'Prumo Hotel isolado · acima de 200', P.prumo_hotel_acima200, 'number') +
+      '<div class="full rot" style="margin-top:8px">Pousadas (R$)</div>' + c('cp-pa1', 'Faixa 1: até quantos aptos', P.pousada_ate1, 'number') + c('cp-pv1', 'Valor da faixa 1', P.pousada_f1, 'number') +
+      c('cp-pa2', 'Faixa 2: até quantos aptos', P.pousada_ate2, 'number') + c('cp-pv2', 'Valor da faixa 2', P.pousada_f2, 'number') + c('cp-pv3', 'Acima da faixa 2', P.pousada_f3, 'number') +
       c('cp-hora', 'Hora técnica', P.hora, 'number') + c('cp-reat', 'Reconexão ou reativação', P.reativacao, 'number') +
       '<div class="full rot" style="margin-top:8px">Condições do contrato</div>' +
       c('cp-sup', 'Suporte incluído (meses)', P.suporte_meses, 'number') + c('cp-impl', 'Prazo de implantação (dias)', P.implantacao_dias, 'number') +
       c('cp-tr', 'Treinamento da rede (horas)', P.treino_rede_h, 'number') + c('cp-th', 'Treinamento por hotel (horas)', P.treino_hotel_h, 'number') +
       c('cp-malt', 'Multa por alteração do sistema (%)', P.multa_alteracao, 'number') + c('cp-mconf', 'Multa por confidencialidade (R$)', P.multa_confid, 'number') +
+      '<div class="full rot" style="margin-top:8px">Propostas</div>' + c('cp-vd', 'Validade (dias)', P.validade_dias, 'number') + c('cp-ap', 'Aptos quando o contato não informa', P.aptos_padrao, 'number') + c('cp-inf', 'Texto sobre o banco de dados', P.infra_texto, 'text', { full: true }) +
       '<div class="full" id="ctc-msg"></div><div class="full barra-acoes"><button type="button" class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" type="submit">Salvar</button></div></form>');
     $('f-ctc').addEventListener('submit', async function(ev){
       ev.preventDefault();
@@ -146,7 +132,9 @@
         cargo: v('ca-cargo'), cpf: v('ca-cpf'), qualificacao: v('ca-qual'), pix: v('ca-pix'), email: v('ca-email'), foro: v('ca-foro') };
       var precos = { controle: nm('cp-controle'), hotel_ate80: nm('cp-h1'), hotel_81a200: nm('cp-h2'), hotel_acima200: nm('cp-h3'),
         prumo_hotel_ate80: nm('cp-i1'), prumo_hotel_81a200: nm('cp-i2'), prumo_hotel_acima200: nm('cp-i3'), hora: nm('cp-hora'), reativacao: nm('cp-reat'),
-        suporte_meses: nm('cp-sup'), implantacao_dias: nm('cp-impl'), treino_rede_h: nm('cp-tr'), treino_hotel_h: nm('cp-th'), multa_alteracao: nm('cp-malt'), multa_confid: nm('cp-mconf') };
+        suporte_meses: nm('cp-sup'), implantacao_dias: nm('cp-impl'), treino_rede_h: nm('cp-tr'), treino_hotel_h: nm('cp-th'), multa_alteracao: nm('cp-malt'), multa_confid: nm('cp-mconf'),
+        pousada_ate1: nm('cp-pa1'), pousada_ate2: nm('cp-pa2'), pousada_f1: nm('cp-pv1'), pousada_f2: nm('cp-pv2'), pousada_f3: nm('cp-pv3'), validade_dias: nm('cp-vd') || 30, aptos_padrao: nm('cp-ap') || 80, infra_texto: v('cp-inf') };
+      if (!(precos.pousada_ate1 > 0 && precos.pousada_ate2 > precos.pousada_ate1)) { $('ctc-msg').innerHTML = '<div class="erro">As faixas de Pousada precisam ser crescentes.</div>'; return; }
       try { await rpc('prumo_contrato_config_salvar', { p_token: S.tk, p_athos: athos, p_precos: precos }); fecharModal(); toast('Dados salvos. Valem para os próximos documentos.'); await carregarCt(); }
       catch (e) { $('ctc-msg').innerHTML = '<div class="erro">' + esc(msgErro(e)) + '</div>'; }
     });
@@ -154,16 +142,18 @@
 
   /* ---------- formulario ---------- */
   var F = null;
-  window.ctForm = function(id){
+  window.ctForm = function(id, pre){
+    pre = pre || {};
     var c = id ? contrato(id) : null;
     var R = (S.d.redes || []).filter(function(r){ return r.status !== 'encerrada'; });
-    if (!R.length) { toast('Cadastre o cliente em Implantação primeiro.'); return; }
-    F = { id: c ? c.id : '', rede_id: c ? c.rede_id : R[0].id, tipo: c ? c.tipo : 'contrato_controle', pai_id: c ? c.pai_id : '',
+    if (!R.length) { toast('Cadastre o cliente primeiro.'); return; }
+    F = { id: c ? c.id : '', rede_id: c ? c.rede_id : pre.rede_id || R[0].id, tipo: c ? c.tipo : pre.tipo || (R[0].produto === 'hotel' ? 'contrato_hotel' : 'contrato_controle'), pai_id: c ? c.pai_id : pre.pai || '', proposta: c ? c.proposta_id : pre.proposta || null,
       cliente: c ? Object.assign({}, c.cliente) : null, itens: c ? JSON.parse(JSON.stringify(c.itens)) : [],
       desconto: c ? c.desconto : 0, desconto_motivo: c ? (c.desconto_motivo || '') : '', parcelas_n: c ? c.parcelas_n : 1,
       primeira_em: c ? (c.primeira_em || '') : hojeIso(), local_data: c ? (c.local_data || '') : localData((CT.d.config.athos || {}).cidade), obs: c ? (c.obs || '') : '' };
     if (!F.cliente) F.cliente = clienteBase(F.rede_id);
     if (!c) itensPadrao();
+    if (!c && !F.pai_id && F.tipo.indexOf('aditivo') === 0) { var pp = (CT.d.contratos || []).filter(function(x){ return x.rede_id === F.rede_id && x.tipo.indexOf('contrato') === 0 && x.status !== 'cancelado'; })[0]; if (pp) F.pai_id = pp.id; }
     desenhaForm();
   };
   function clienteBase(rid){
@@ -173,11 +163,19 @@
     return { razao: r.nome || '', cnpj: '', endereco: '', representante: r.contato_nome || '', cargo: '', cpf: '', email: r.contato_email || '', responsavel: '' };
   }
   function itensPadrao(){
-    var P = CT.d.config.precos || {}, ex = (CT.extra || {})[F.rede_id] || {};
+    var P = CT.d.config.precos || {}, ex = (CT.extra || {})[F.rede_id] || {}, r0 = rede(F.rede_id);
     if (F.tipo === 'contrato_controle') F.itens = [{ tipo: 'controle', descricao: 'Licença e implantação do Prumo Controle', valor: Number(P.controle) || 0 }];
     else if (F.tipo === 'aditivo_conversao') F.itens = [{ tipo: 'controle', descricao: 'Conversão para Prumo Controle (licença e implantação)', valor: Number(P.controle) || 0 }];
     else if (F.tipo === 'aditivo_servicos') F.itens = [{ tipo: 'servico', descricao: '', valor: 0 }];
     else F.itens = [];
+    var pr = F.proposta && fxProp(F.proposta), pousada = r0.categoria === 'pousada', iso = F.tipo === 'contrato_hotel', plano = ex.hoteis_plano || [];
+    if (F.tipo.indexOf('contrato') === 0 && plano.length) {
+      // hoteis, aptos e valores ja vem do cadastro; da proposta, quando houver, vem o valor combinado
+      var vi = (pr && pr.valores && pr.valores.itens) || [];
+      plano.forEach(function(h, k){ var q = vi[k] && Number(vi[k].aptos) === Number(h.aptos) ? vi[k] : null; F.itens.push({ tipo: 'hotel', nome: h.nome, slug: h.slug, aptos: h.aptos, valor: q ? q.valor : precoHotel(h.aptos, iso, pousada), auto: true, slug0: true }); });
+      if (pr && Number(pr.valores.desconto)) { F.desconto = pr.valores.desconto; F.desconto_motivo = 'conforme proposta ' + pr.numero; }
+      return;
+    }
     if (F.tipo === 'contrato_hotel' || F.tipo === 'contrato_controle' || F.tipo === 'aditivo_inclusao') {
       if (!F.itens.some(function(i){ return i.tipo === 'hotel'; })) {
         var r = rede(F.rede_id), um = F.tipo === 'contrato_hotel';
@@ -224,7 +222,7 @@
       '<div class="full" style="display:flex;gap:8px;flex-wrap:wrap">' +
         (F.tipo === 'contrato_controle' || F.tipo === 'aditivo_inclusao' || F.tipo === 'aditivo_conversao' ? '<button type="button" class="btn sm" id="ct-addh">+ Hotel</button>' : '') +
         (F.tipo === 'aditivo_servicos' ? '<button type="button" class="btn sm" id="ct-adds">+ Serviço</button>' : '') +
-        '<span style="font-size:13px;color:var(--mut);align-self:center">' + (isolado ? 'Prumo Hotel isolado: preço pela faixa de aptos da tabela.' : 'Hotéis: preço pela faixa de aptos da tabela; dá para ajustar o valor.') + '</span></div>' +
+        '<span style="font-size:13px;color:var(--mut);align-self:center">' + (isolado ? (rede(F.rede_id).categoria === 'pousada' ? 'Pousada' : 'Hotel independente') + ': preço pela faixa de aptos da tabela.' : 'Hotéis: preço pela faixa de aptos da tabela; dá para ajustar o valor.') + '</span></div>' +
       '<div class="full rot" style="margin-top:8px">Pagamento</div>' +
       campo('ct-desc', 'Desconto (R$)', F.desconto, 'number', { attrs: 'step="0.01" min="0"' }) + campo('ct-descm', 'Motivo do desconto', F.desconto_motivo) +
       campo('ct-parc', 'Parcelas', F.parcelas_n, 'number', { attrs: 'min="1" max="36"' }) + campo('ct-prim', 'Vencimento da 1ª parcela', F.primeira_em, 'date') +
@@ -242,7 +240,7 @@
       F.primeira_em = $('ct-prim').value; F.local_data = $('ct-local').value.trim(); }
     mostraTot();
     if (!F.id) {
-      $('ct-rede').onchange = function(){ lerPag(); F.rede_id = this.value; F.cliente = clienteBase(F.rede_id); F.pai_id = ''; itensPadrao(); desenhaForm(); };
+      $('ct-rede').onchange = function(){ lerPag(); F.rede_id = this.value; F.proposta = null; F.desconto = 0; F.desconto_motivo = ''; F.cliente = clienteBase(F.rede_id); F.pai_id = ''; itensPadrao(); desenhaForm(); };
       $('ct-tipo').onchange = function(){ lerCliente(); lerPag(); F.tipo = this.value; F.pai_id = ''; itensPadrao(); desenhaForm(); };
       if ($('ct-pai')) $('ct-pai').onchange = function(){ F.pai_id = this.value; };
     }
@@ -250,7 +248,7 @@
       var k = +e.target.dataset.k, c = e.target.dataset.c; if (isNaN(k)) return;
       var it = F.itens[k]; it[c] = e.target.value;
       if (c === 'aptos' && it.tipo === 'hotel' && it.auto !== false) {
-        it.valor = precoHotel(it.aptos, isolado);
+        it.valor = precoHotel(it.aptos, isolado, rede(F.rede_id).categoria === 'pousada');
         var vi = document.querySelector('#ct-itens input[data-k="' + k + '"][data-c="valor"]'); if (vi) vi.value = it.valor;
       }
       if (c === 'valor' && it.tipo === 'hotel') it.auto = false;
@@ -281,6 +279,8 @@
           total: total(), parcelas_n: F.parcelas_n, primeira_em: F.primeira_em, local_data: F.local_data, obs: F.obs };
         doc.texto = gerarTexto(doc, '(número gerado ao salvar)');
         var res = await rpc('prumo_contrato_gravar', { p_token: S.tk, d: doc });
+        F.id = doc.id = res.id; // se a segunda gravacao falhar, o proximo clique nao cria outro documento
+        if (F.proposta) await rpc('prumo_contrato_proposta', { p_token: S.tk, p_id: res.id, p_proposta: F.proposta });
         await carregarCt();
         var c = contrato(res.id); doc.texto = gerarTexto(Object.assign({}, doc, { id: res.id }), c.numero);
         doc.id = res.id; await rpc('prumo_contrato_gravar', { p_token: S.tk, d: doc });
@@ -341,7 +341,7 @@
       ini = ini || 1; var q = function(k){ return num + '.' + (ini + k) + '. '; };
       if (!tot) return '<p>' + q(0) + 'Este instrumento não gera valores a pagar.</p>';
       var parc = '';
-      if (d.primeira_em) parc = (nP === 1 ? ' em parcela única, com vencimento em ' + dataBr(d.primeira_em) : ' em <b>' + nP + ' (' + ext(nP).replace(/ reais?$/, '') + ') parcelas mensais</b> de ' + vx(tot / nP) +
+      if (d.primeira_em) parc = (nP === 1 ? ' em parcela única, com vencimento em ' + dataBr(d.primeira_em) : ' em <b>' + nP + ' (' + ext(nP).replace(/ reais?$/, '') + ') parcelas mensais</b>' + parcTxt(tot, nP) +
         ', a primeira com vencimento em ' + dataBr(d.primeira_em) + ' e as demais no mesmo dia dos meses seguintes');
       return '<p>' + q(0) + 'O valor total deste instrumento é de ' + vx(tot) + (Number(d.desconto) ? ', já considerado o desconto de ' + brl(d.desconto) + (d.desconto_motivo ? ' (' + esc(d.desconto_motivo) + ')' : '') : '') + ', pago' + parc + '.</p>' +
         '<p>' + q(1) + 'Os pagamentos serão feitos exclusivamente por <b>PIX</b>, tendo como chave o CNPJ da ATHOS: ' + B(A.pix || A.cnpj) + ', em conta de titularidade de ' + Q(A.razao) + '. A ATHOS não reconhecerá pagamentos feitos a terceiros ou por outras chaves.</p>' +
@@ -381,7 +381,8 @@
         '<h2>Cláusula 8 · Preço e forma de pagamento</h2><p>8.1. Pela contratação inicial, a CONTRATANTE pagará à ATHOS os valores abaixo:</p>' + tabela + pagamento(8, 2) +
         '<p>8.5. <b>Não há mensalidade</b> nem cobrança periódica por apartamento ou por usuário.</p><p>8.6. A implantação terá início após a confirmação do pagamento da 1ª parcela.</p>' +
         '<p>8.7. Não estão incluídos e serão cobrados à parte, mediante orçamento aprovado: a) novos hotéis e aumento de apartamentos contratados, por Termo Aditivo; b) funcionalidades específicas e personalizações; c) treinamentos adicionais; d) correção de problemas causados por alteração indevida; e) migração de dados de outros sistemas; f) suporte após o período da Cláusula 10.</p>' +
-        '<p>8.8. Tabela de referência, reajustada anualmente pelo IPCA: hotel até 80 apartamentos ' + brl(P[rede_ ? 'hotel_ate80' : 'prumo_hotel_ate80']) + '; de 81 a 200 ' + brl(P[rede_ ? 'hotel_81a200' : 'prumo_hotel_81a200']) + '; acima de 200 ' + brl(P[rede_ ? 'hotel_acima200' : 'prumo_hotel_acima200']) + '; hora técnica ' + brl(P.hora) + '; reconexão do banco ou reativação de hotel ' + brl(P.reativacao) + '.</p>' +
+        '<p>8.8. Tabela de referência, reajustada anualmente pelo IPCA: ' + (!rede_ && r.categoria === 'pousada' ? 'pousada até ' + P.pousada_ate1 + ' apartamentos ' + brl(P.pousada_f1) + '; de ' + (Number(P.pousada_ate1) + 1) + ' a ' + P.pousada_ate2 + ' ' + brl(P.pousada_f2) + '; acima de ' + P.pousada_ate2 + ' ' + brl(P.pousada_f3) :
+          'hotel até 80 apartamentos ' + brl(P[rede_ ? 'hotel_ate80' : 'prumo_hotel_ate80']) + '; de 81 a 200 ' + brl(P[rede_ ? 'hotel_81a200' : 'prumo_hotel_81a200']) + '; acima de 200 ' + brl(P[rede_ ? 'hotel_acima200' : 'prumo_hotel_acima200'])) + '; hora técnica ' + brl(P.hora) + '; reconexão do banco ou reativação de hotel ' + brl(P.reativacao) + '.</p>' +
         '<h2>Cláusula 9 · Implantação e treinamento</h2><p>9.1. A ATHOS concluirá a implantação em até <b>' + (P.implantacao_dias || 30) + ' dias</b> contados do pagamento da 1ª parcela, desde que a CONTRATANTE tenha fornecido as informações necessárias.</p>' +
         '<p>9.2. Considera-se entregue cada Hotel Licenciado quando o Prumo Hotel estiver acessível em seu endereço, os usuários iniciais estiverem cadastrados, o acesso pelo Prumo App estiver funcionando e o treinamento estiver realizado.</p>' +
         '<p>9.3. Está incluído treinamento de até ' + (P.treino_rede_h || 4) + ' horas para os gestores' + (rede_ ? ' da rede' : '') + ' e de até ' + (P.treino_hotel_h || 2) + ' horas por Hotel Licenciado para as equipes, presencialmente na Serra Gaúcha ou on-line. Fora da Serra Gaúcha, deslocamento e hospedagem correm por conta da CONTRATANTE.</p>' +
@@ -452,6 +453,8 @@
           '<button class="btn sm" onclick="ctStatus(\'' + id + '\',\'enviado\')">Marcar como enviado</button>' +
           '<button class="btn sm del" onclick="ctExcluir(\'' + id + '\')">Excluir rascunho</button>' : '') +
         (c.status === 'enviado' ? '<button class="btn sm pri" onclick="ctAssinar(\'' + id + '\')">Marcar como assinado</button><button class="btn sm" onclick="ctStatus(\'' + id + '\',\'rascunho\')">Voltar a rascunho</button><button class="btn sm del" onclick="ctStatus(\'' + id + '\',\'cancelado\')">Cancelar</button>' : '') +
+        (c.status === 'assinado' && !r.ultima_leitura && r.status !== 'encerrada' ? '<button class="btn sm pri" onclick="fxAr(\'' + c.rede_id + '\')"><i class="ti ti-rocket" aria-hidden="true"></i> Colocar no ar</button>' : '') +
+        (r.slug ? '<button class="btn sm" onclick="fecharModal();ir(\'cliente\',\'' + esc(r.slug) + '\')">Ficha do cliente</button>' : '') +
         (c.status === 'assinado' ? '<button class="btn sm" onclick="ctStatus(\'' + id + '\',\'encerrado\')">Encerrar</button>' : '') +
       '</div>' +
       (ps.length ? '<div class="tbl-wrap"><table><thead><tr><th>Parcela</th><th>Vencimento</th><th class="n">Valor</th><th>Situação</th><th></th></tr></thead><tbody>' + ps.map(function(p){
@@ -460,7 +463,7 @@
           (p.paga_em ? '<span class="pill ok">Paga em ' + dataBr(p.paga_em) + '</span>' : atr ? '<span class="pill" style="background:var(--urg-bg);color:var(--urg)">Atrasada ' + dias + (dias === 1 ? ' dia' : ' dias') + '</span>' : '<span class="pill teste">A vencer</span>') + '</td>' +
           '<td style="text-align:right">' + (p.paga_em ? '<button class="btn sm" onclick="ctPagar(\'' + p.id + '\',\'' + id + '\',true)">Desfazer</button>' : (c.status === 'enviado' || c.status === 'assinado' ? '<button class="btn sm" onclick="ctPagar(\'' + p.id + '\',\'' + id + '\')">Marcar paga</button>' : '')) + '</td></tr>';
       }).join('') + '</tbody></table></div>' : '<div class="vazio">Sem parcelas.</div>') +
-      '<p style="font-size:12px;color:var(--mut);margin-top:12px">Ao marcar como assinado, os apartamentos contratados dos hotéis do documento passam a valer no Console. Modelo de texto versão ' + (c.modelo_versao || 1) + '. Não substitui a revisão por um advogado.</p>');
+      '<p style="font-size:12px;color:var(--mut);margin-top:12px">Ao marcar como assinado, o cliente fica Ativo e os hotéis e apartamentos do documento passam a valer no cadastro dele. Modelo de texto versão ' + (c.modelo_versao || 1) + '. Não substitui a revisão por um advogado.</p>');
   };
   window.ctVer = async function(id, modo){
     var c = contrato(id);
@@ -489,15 +492,15 @@
       '<div class="full" id="as-msg"></div><div class="full barra-acoes"><button type="button" class="btn" onclick="ctAbrir(\'' + id + '\')">Voltar</button><button class="btn pri" type="submit">Confirmar assinatura</button></div></form>');
     $('f-as').addEventListener('submit', async function(ev){
       ev.preventDefault();
-      try { await rpc('prumo_contrato_status', { p_token: S.tk, p_id: id, p_status: 'assinado', p_link: $('as-link').value.trim() }); await carregarCt(); ctAbrir(id); toast('Assinado. Apartamentos contratados atualizados.'); }
+      try { await rpc('prumo_contrato_status', { p_token: S.tk, p_id: id, p_status: 'assinado', p_link: $('as-link').value.trim() }); await carregarCt(); ctAbrir(id); toast('Assinado. O cadastro do cliente foi atualizado.'); }
       catch (e) { $('as-msg').innerHTML = '<div class="erro">' + esc(msgErro(e)) + '</div>'; }
     });
   };
   window.ctPagar = async function(pid, cid, desfazer){
-    var data = desfazer ? null : hojeIso();
-    if (!desfazer) { var x = prompt('Data do pagamento (AAAA-MM-DD):', data); if (x === null) return; if (!/^\d{4}-\d{2}-\d{2}$/.test(x)) { toast('Data inválida.'); return; } data = x; }
-    try { await rpc('prumo_parcela_pagar', { p_token: S.tk, p_id: pid, p_data: data }); await carregarCt(); ctAbrir(cid); }
-    catch (e) { toast(msgErro(e)); }
+    async function grava(data){ try { await rpc('prumo_parcela_pagar', { p_token: S.tk, p_id: pid, p_data: data }); await carregarCt(); ctAbrir(cid); } catch (e) { toast(msgErro(e)); } }
+    if (desfazer) return grava(null);
+    modal('Registrar pagamento', '<form class="form" id="f-pg">' + campo('pg-d', 'Data do pagamento', hojeIso(), 'date', { attrs: 'required max="' + hojeIso() + '"' }) + '<div class="full barra-acoes"><button type="button" class="btn" onclick="ctAbrir(\'' + cid + '\')">Voltar</button><button class="btn pri" type="submit">Marcar como paga</button></div></form>');
+    $('f-pg').addEventListener('submit', function(ev){ ev.preventDefault(); grava($('pg-d').value); });
   };
   window.ctExcluir = async function(id){
     if (!confirmar('Excluir este rascunho? Não dá para desfazer.')) return;
