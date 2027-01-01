@@ -6,6 +6,9 @@
 <meta name="robots" content="noindex, nofollow">
 <title>Console Prumo</title>
 <link rel="icon" href="../assets/prumo-icone.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../../prumo-demo/icon-192.png">
+<meta name="theme-color" content="#0E1116">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
@@ -37,6 +40,7 @@ a{color:var(--cob)}
 .btn.sm{height:36px;padding:0 12px;font-size:13px;border-radius:10px}
 .btn[disabled]{opacity:.55;cursor:default}
 .login-box .btn{width:100%;margin-top:20px;height:48px}
+.login-box label.chk{display:flex;color:#F3F6FA;font-weight:500;margin-top:14px;cursor:pointer}.login-box .chk input{width:20px;height:20px;accent-color:var(--sinal)}.login-box #l-cod{font-size:20px;letter-spacing:.12em}
 .erro{background:var(--urg-bg);color:var(--urg);border-radius:10px;padding:10px 12px;font-size:13px;margin-top:12px}
 .okmsg{background:#DCF7EA;color:#0B5E3C;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
 /* app */
@@ -135,6 +139,8 @@ a.rede{text-decoration:none;color:var(--ink)}a.rede:hover{border-color:var(--mut
 .precos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}.precos h3{font-size:16px;margin-bottom:4px}.precos td{padding:8px 0}
 .guia{font-size:14px;line-height:1.7;padding-left:20px;margin:0 0 12px}
 td select{height:36px;border:1px solid var(--bd);border-radius:10px;padding:0 8px;background:#fff}
+.dias30{display:flex;gap:2px;height:22px;min-width:208px}.dias30 i{width:5px;border-radius:2px;background:var(--s3)}.dias30 .b{background:var(--sinal)}.dias30 .m{background:#E0A100}.dias30 .r{background:#C53030}
+.qrl{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin:12px 0}.qrl>:last-child{flex:1 1 240px}.qr{width:190px;height:190px;flex:0 0 190px;border:1px solid var(--bd);border-radius:12px}.risca{border:0;border-top:1px solid var(--s3);margin:20px 0}
 .rotc{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px}[hidden]{display:none!important}
 @media (max-width:760px){.grupo{display:none}.lado{width:100%;flex:0 0 auto;flex-direction:row;padding:10px 12px;overflow-x:auto}#app{flex-direction:column;flex-wrap:nowrap}.main{flex:1 1 auto;width:100%}.lado .marca{padding:0 8px 0 0}.lado .marca small{display:none}.nav{flex:0 0 auto}.lado .rodape{display:none}.nav{width:auto}.main{padding:20px}.form{grid-template-columns:1fr}.rede .nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
@@ -156,6 +162,12 @@ td select{height:36px;border:1px solid var(--bd);border-radius:10px;padding:0 8p
       <div id="l-senha2-box" class="hide">
         <label for="l-senha2">Repita a senha</label>
         <input id="l-senha2" type="password" autocomplete="new-password">
+      </div>
+      <div id="l-cod-box" class="hide">
+        <label for="l-cod">Código do aplicativo autenticador</label>
+        <input id="l-cod" type="text" autocomplete="one-time-code" maxlength="12">
+        <label class="chk"><input id="l-conf" type="checkbox"> Confiar neste aparelho por 30 dias</label>
+        <p style="margin:14px 0 0">Sem o celular? Digite um dos códigos de reserva.</p>
       </div>
       <button class="btn pri" id="l-btn" type="submit">Entrar</button>
       <div id="l-erro" class="erro hide" role="alert"></div>
@@ -181,7 +193,7 @@ td select{height:36px;border:1px solid var(--bd);border-radius:10px;padding:0 8p
     <div class="grupo">Prumo</div>
     <button class="nav" data-v="ajustes"><i class="ti ti-settings" aria-hidden="true"></i> Ajustes</button>
     <button class="nav" data-v="eventos"><i class="ti ti-history" aria-hidden="true"></i> Atividade</button>
-    <div class="rodape">Leitura automática a cada 6 h.<br><button class="nav" id="b-sair" style="padding:0;height:32px"><i class="ti ti-logout" aria-hidden="true"></i> Sair</button></div>
+    <div class="rodape">Teste a cada 10 min.<br>Leitura a cada 6 h.<br><button class="nav" id="b-sair" style="padding:0;height:32px"><i class="ti ti-logout" aria-hidden="true"></i> Sair</button></div>
   </nav>
   <main class="main" id="vista"></main>
 </div>
@@ -199,7 +211,7 @@ function dt(v){if(!v)return '—';var d=new Date(v);return d.toLocaleDateString(
 function horas(h){if(h==null)return '—';h=Number(h);if(h<1)return Math.round(h*60)+' min';if(h<48)return h.toFixed(1).replace('.',',')+' h';return (h/24).toFixed(1).replace('.',',')+' d';}
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove();},3500);}
 function msgErro(e){var m=String(e&&e.message||e);
-  var map=[[/chave e secreta/,'Essa é uma chave secreta. Use a chave pública (anon ou publishable).'],[/falta o token|token da API/,'Falta o token do Supabase no cofre da central. Veja em Ajustes.'],[/sessao expirada/,'Sua sessão expirou. Entre de novo.'],[/acesso negado/,'O sistema da rede recusou o acesso. Confira se o conector foi instalado com o token atual.'],[/Failed to fetch|NetworkError/,'Sem conexão com o servidor.'],[/PGRST202|Could not find the function/,'O conector Prumo ainda não está instalado no banco dessa rede.'],[/e-mail ou senha/,'E-mail ou senha incorretos.'],[/muitas tentativas/,'Muitas tentativas. Aguarde 15 minutos.'],[/10 caracteres/,'A senha precisa ter pelo menos 10 caracteres.'],[/nome de confirmacao/,'O nome digitado não confere com o do hotel.'],[/ultimo hotel/,'Não é possível retirar o único hotel ativo.'],[/lixeira antes/,'Mande o hotel para a lixeira antes de excluir de vez.'],[/hotel ja existe/,'Já existe um hotel com esse identificador.'],[/identificador invalido/,'Identificador inválido: use letras minúsculas, números e hífen.'],[/senha do usuario ADM/,'Defina a senha do usuário ADM (mínimo 8 caracteres).'],[/duplicate key.*slug/,'Já existe uma rede com esse identificador.']];
+  var map=[[/chave e secreta/,'Essa é uma chave secreta. Use a chave pública (anon ou publishable).'],[/falta o token|token da API/,'Falta o token do Supabase no cofre da central. Veja em Ajustes.'],[/sessao expirada/,'Sua sessão expirou. Entre de novo.'],[/acesso negado/,'O sistema da rede recusou o acesso. Confira se o conector foi instalado com o token atual.'],[/Failed to fetch|NetworkError/,'Sem conexão com o servidor.'],[/PGRST202|Could not find the function/,'O conector Prumo ainda não está instalado no banco dessa rede.'],[/e-mail ou senha/,'E-mail ou senha incorretos.'],[/codigo nao confere/,'Esse código não confere. Espere o próximo aparecer e digite de novo.'],[/senha atual incorreta/,'A senha não confere.'],[/muitas tentativas/,'Muitas tentativas. Aguarde 15 minutos.'],[/10 caracteres/,'A senha precisa ter pelo menos 10 caracteres.'],[/nome de confirmacao/,'O nome digitado não confere com o do hotel.'],[/ultimo hotel/,'Não é possível retirar o único hotel ativo.'],[/lixeira antes/,'Mande o hotel para a lixeira antes de excluir de vez.'],[/hotel ja existe/,'Já existe um hotel com esse identificador.'],[/identificador invalido/,'Identificador inválido: use letras minúsculas, números e hífen.'],[/senha do usuario ADM/,'Defina a senha do usuário ADM (mínimo 8 caracteres).'],[/duplicate key.*slug/,'Já existe uma rede com esse identificador.']];
   for(var i=0;i<map.length;i++)if(map[i][0].test(m))return map[i][1];return m;}
 
 async function rpc(fn,args,url,key){
@@ -212,6 +224,18 @@ async function rpc(fn,args,url,key){
 
 /* ---------- login ---------- */
 var modoSetup=false;
+function nomeAparelho(){var u=navigator.userAgent,a=function(l){for(var i=0;i<l.length;i+=2)if(l[i].test(u))return l[i+1];return 'outro';};
+  return a([/Edg/,'Edge',/OPR/,'Opera',/SamsungBrowser/,'Samsung Internet',/Chrome|CriOS/,'Chrome',/Firefox|FxiOS/,'Firefox',/Safari/,'Safari'])+' no '+a([/iPhone/,'iPhone',/iPad/,'iPad',/Android/,'Android',/Windows/,'Windows',/Mac/,'Mac',/Linux/,'Linux']);}
+function pedeCodigo(sim){$('l-cod-box').classList.toggle('hide',!sim);$('l-cod').value='';$('l-btn').textContent=sim?'Confirmar código':'Entrar';if(sim)$('l-cod').focus();}
+async function entrar(em,se){
+  if(modoSetup)return rpc('prumo_setup',{p_email:em,p_senha:se});
+  var ap=null;try{ap=localStorage.getItem('prumo_ap');}catch(e){}
+  var r=await rpc('prumo_entrar',{p_email:em,p_senha:se,p_codigo:$('l-cod').value.trim()||null,p_aparelho:ap,p_confiar:$('l-conf').checked,p_nome:nomeAparelho()});
+  if(r.erro==='codigo'){pedeCodigo(true);return null;}
+  if(!r.ok)throw new Error({credenciais:'e-mail ou senha incorretos',codigo_errado:'codigo nao confere',espera:'muitas tentativas'}[r.erro]||r.erro);
+  if(r.aparelho)try{localStorage.setItem('prumo_ap',r.aparelho);}catch(e){}
+  return r.tk;
+}
 async function iniciar(){
   if(S.tk){try{await carregar();mostrarApp();return;}catch(e){S.tk=null;}}
   try{modoSetup=!(await rpc('prumo_configurado'));}catch(e){$('l-erro').textContent=msgErro(e);$('l-erro').classList.remove('hide');}
@@ -222,8 +246,8 @@ $('f-login').addEventListener('submit',async function(ev){
   var em=$('l-email').value.trim(),se=$('l-senha').value;
   if(modoSetup&&se!==$('l-senha2').value){er.textContent='As senhas não conferem.';er.classList.remove('hide');return;}
   $('l-btn').disabled=true;
-  try{S.tk=await rpc(modoSetup?'prumo_setup':'prumo_login',{p_email:em,p_senha:se});try{sessionStorage.setItem('prumo_tk',S.tk);}catch(e){}
-    $('l-senha').value='';$('l-senha2').value='';await carregar();mostrarApp();}
+  try{var tk=await entrar(em,se);if(!tk){$('l-btn').disabled=false;return;}S.tk=tk;try{sessionStorage.setItem('prumo_tk',S.tk);}catch(e){}
+    pedeCodigo(false);$('l-senha').value='';$('l-senha2').value='';await carregar();mostrarApp();}
   catch(e){er.textContent=msgErro(e);er.classList.remove('hide');}
   $('l-btn').disabled=false;
 });
@@ -231,7 +255,7 @@ function mostrarApp(){$('tela-login').classList.add('hide');$('app').classList.r
 async function sair(expirou){
   try{if(S.tk&&!expirou)await rpc('prumo_logout',{p_token:S.tk});}catch(e){}
   S.tk=null;try{sessionStorage.removeItem('prumo_tk');}catch(e){}
-  $('app').classList.add('hide');$('tela-login').classList.remove('hide');
+  $('app').classList.add('hide');$('tela-login').classList.remove('hide');if(!modoSetup)pedeCodigo(false);
   if(expirou){$('l-erro').textContent='Sua sessão expirou. Entre de novo.';$('l-erro').classList.remove('hide');}
 }
 $('b-sair').addEventListener('click',function(){sair(false);});
@@ -346,12 +370,13 @@ async function hotelExcluirOk(k){var r=S.d.redes[HR],h=r.hoteis[k],b=$('ex-b');b
 
 document.addEventListener('keydown',function(e){if(e.key==='Escape')fecharModal();});
 </script>
-<script src="monitor.js?v=20270101"></script>
+<script src="vigia.js?v=20270101b"></script>
+<script src="monitor.js?v=20270101b"></script>
 <script src="implantar.js?v=20270101"></script>
 <script src="contratos.js?v=20270101"></script>
 <script src="demo.js?v=20270101"></script>
 <script src="vendas.js?v=20270101"></script>
-<script src="clientes.js?v=20270101"></script>
+<script src="clientes.js?v=20270101b"></script>
 <script>iniciar();</script>
 </body>
 </html>
