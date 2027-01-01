@@ -91,7 +91,8 @@ footer{color:#4A5568;font-size:14px;text-align:center}
     };
   }
   async function voltou(){
-    var st = Q.get('state') || '', code = Q.get('code') || '', g = lembrado();
+    // quando a pessoa cancela, o Supabase volta sem o state: vale o que foi guardado aqui (o codigo so serve para o pedido deste navegador)
+    var g = lembrado(), st = Q.get('state') || (g && g.s) || '', code = Q.get('code') || '';
     if (g && g.c) C = g.c;
     history.replaceState(null, '', location.pathname + (C ? '#' + C : '')); lembra(null);
     if (g !== undefined && (!g || g.s !== st)) return fim('Abra de novo o link da Prumo', 'Esta autorização não começou neste navegador. Abra o link que a Prumo enviou e clique em Conectar Supabase.');
@@ -99,7 +100,7 @@ footer{color:#4A5568;font-size:14px;text-align:center}
     var r; try { r = await prog({ acao: 'voltar', state: st, code: code }); } catch (e) { r = { motivo: 'falhou' }; }
     if (r.codigo) { C = r.codigo; history.replaceState(null, '', location.pathname + '#' + C); }
     volta = r.ok ? '' : r.motivo || 'falhou';
-    if (!C) return fim('O tempo acabou', 'Abra de novo o link que a Prumo enviou e clique em Conectar Supabase.');
+    if (!C) return fim('Abra de novo o link da Prumo', 'Abra de novo o link que a Prumo enviou e clique em Conectar Supabase.');
     olhar();
   }
   function senhas(){
@@ -153,7 +154,7 @@ footer{color:#4A5568;font-size:14px;text-align:center}
       if (['aguardando', 'senhas', 'pronto', 'erro'].indexOf(d.status) < 0) T = setTimeout(olhar, 3000);
     } catch (e) { if (++falhas > 4 && !D) fim('Não deu para abrir agora', 'Confira a internet e atualize a página.'); else T = setTimeout(olhar, 4000); }
   }
-  if (Q.has('state') || Q.has('error')) return voltou();
+  if (Q.has('state') || Q.has('code') || Q.has('error')) return voltou();
   if (!/^[0-9a-f]{32}$/.test(C)) return fim('Este link não vale mais', 'Confira se o endereço está completo ou peça um novo para a Prumo.');
   olhar();
 })();
