@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Instalar o Prumo</title>
+<link rel="icon" href="../assets/prumo-icone.svg" type="image/svg+xml">
+<meta name="theme-color" content="#0E1116">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Inter,system-ui,sans-serif;color:#0E1116;background:#EEF2F6}
+h1,h2{font-family:"Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:28px;line-height:1.15}h2{font-size:19px}
+a{color:#2F5BE0}p{margin:0}
+header{background:#0E1116;color:#F3F6FA;padding:28px 20px 92px}
+header div{max-width:640px;margin:0 auto}main{max-width:680px;margin:0 auto}
+header p{color:#A7B1C2;margin-top:8px}
+.marca{display:flex;align-items:center;gap:10px;margin-bottom:28px!important;font:700 26px "Space Grotesk",sans-serif;letter-spacing:-.04em}.marca i{color:#1FCB86;font-style:normal}
+main{margin-top:-60px;padding:0 20px 40px}
+section{background:#fff;border:1px solid #D5DCE5;border-radius:18px;padding:24px;margin-bottom:16px}
+section>*+*{margin-top:14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:12px;border:1px solid #D5DCE5;background:#fff;color:#0E1116;font:600 16px Inter,sans-serif;text-decoration:none;cursor:pointer}
+.btn.pri{background:#1FCB86;border-color:#1FCB86}.btn:disabled{opacity:.55;cursor:default}
+.btn:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #2F5BE0;outline-offset:2px}
+.lin{display:flex;gap:12px;flex-wrap:wrap}
+.mut{color:#4A5568;font-size:15px}
+ol.ps{list-style:none;padding:0;margin:0}
+ol.ps li{display:flex;gap:12px;align-items:center;padding:9px 0;color:#64708A}
+ol.ps li::before{content:"";width:22px;height:22px;flex:0 0 22px;border-radius:50%;border:2px solid #C3CCD8}
+ol.ps li.ok{color:#0E1116}ol.ps li.ok::before{border-color:#1FCB86;background:#1FCB86 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%230E1116' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 10.5l3.5 3.5L15 7'/%3E%3C/svg%3E") center/16px no-repeat}
+ol.ps li.ag{color:#0E1116;font-weight:600}ol.ps li.ag::before{border-color:#1FCB86;border-right-color:transparent;animation:g 1s linear infinite}
+ol.ps li.er{color:#9B1C1C;font-weight:600}ol.ps li.er::before{border-color:#9B1C1C;background:#9B1C1C}
+@keyframes g{to{transform:rotate(360deg)}}@media(prefers-reduced-motion:reduce){ol.ps li.ag::before{animation:none}}
+.erro,.av{border-radius:12px;padding:14px 16px;font-size:15px}.erro{background:#FDE8E8;color:#9B1C1C}.av{background:#FEF3C7;color:#92400E}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:6px}
+input{width:100%;height:48px;border:1px solid #B8C2CF;border-radius:12px;padding:0 14px;font:inherit}
+.hot+.hot{border-top:1px solid #E2E8F0;padding-top:16px}.hot>*+*{margin-top:10px}
+.cod{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid #E2E8F0}.cod b{font-variant-numeric:tabular-nums}
+summary{cursor:pointer;font-weight:600}details ul{margin:10px 0 0;padding-left:20px;color:#4A5568;font-size:15px}details li{margin:4px 0}
+footer{color:#4A5568;font-size:14px;text-align:center}
+</style>
+</head>
+<body>
+<header><div>
+  <div class="marca"><svg width="22" height="33" viewBox="0 0 80 120" aria-hidden="true"><circle cx="46" cy="38" r="24" fill="none" stroke="#fff" stroke-width="10"/><line x1="22" y1="14" x2="22" y2="92" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M9 96 H35 L22 118 Z" fill="#1FCB86"/></svg><span>prumo<i>.</i></span></div>
+  <h1 id="tit">Instalar o Prumo</h1><p id="sub"></p>
+</div></header>
+<main id="m" aria-live="polite"><section><p class="mut">Abrindo...</p></section></main>
+<footer>Dúvida? <a href="mailto:prumo@athosadm.com.br">prumo@athosadm.com.br</a></footer>
+<script>
+(function(){
+  var URL0 = 'https://aeviragcoynacgclgzzi.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFldmlyYWdjb3luYWNnY2xnenppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NTI3MzQsImV4cCI6MjExMTUyODczNH0.gdeiNdvkGFdOIbsFHfyAjFOak16AtdpVaNoi1FZdYJE';
+  var $ = function(i){ return document.getElementById(i); }, esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
+  var h = location.hash.slice(1).split('!'), C = h[0], volta = h[1] || '', D = null, tela = '', T = null, falhas = 0;
+  if (volta) history.replaceState(null, '', '#' + C);
+  window.addEventListener('hashchange', function(){ location.reload(); });
+  async function rpc(f, a){
+    var r = await fetch(URL0 + '/rest/v1/rpc/' + f, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(a) });
+    if (!r.ok) throw new Error('http ' + r.status); return r.json();
+  }
+  function pinta(t, x){ if (t === tela) return false; tela = t; $('m').innerHTML = x; return true; }
+  function fim(t, x){ $('tit').textContent = t; pinta('fim', '<section><p>' + x + '</p></section>'); }
+  var ET = [['Conta conectada', ['autorizada', 'organizacao', 'projetos']], ['Banco de dados criado em São Paulo', ['criando', 'subindo']], ['Sistema instalado', ['instalando']], ['Senha de cada hotel', ['senhas']], ['Endereço e códigos prontos', ['publicando', 'lendo']]];
+  function passos(er){
+    var k = ET.findIndex(function(e){ return e[1].indexOf(D.status) >= 0; }); if (D.status === 'pronto') k = 9; if (er) k = D.instalado ? 4 : D.org ? 1 : 0;
+    return '<ol class="ps">' + ET.map(function(e, i){ return '<li class="' + (i < k ? 'ok' : i === k ? (er ? 'er' : 'ag') : '') + '">' + e[0] + '</li>'; }).join('') + '</ol>';
+  }
+  function conectar(msg){
+    $('sub').textContent = 'Leva uns 5 minutos. Os dados ficam em uma conta de vocês.';
+    pinta('conectar' + msg, (msg ? '<section class="erro">' + msg + '</section>' : '') +
+      '<section><h2>1. Tenha uma conta no Supabase</h2><p class="mut">É o serviço que guarda o banco de dados do hotel. O plano gratuito atende. Dá para criar com a conta do GitHub ou com um e-mail da empresa.</p><div class="lin"><a class="btn" href="https://supabase.com/dashboard/sign-up" target="_blank" rel="noopener">Criar conta gratuita</a></div><p class="mut">Já tem conta? Vá direto ao passo 2.</p></section>' +
+      '<section><h2>2. Conecte ao Prumo</h2><p class="mut">O Supabase vai perguntar qual organização usar. Escolha uma só para o Prumo, sem outros sistemas da empresa. Depois é só autorizar: o banco e o sistema são instalados sozinhos.</p><div class="lin"><a class="btn pri" id="ir" href="' + URL0 + '/functions/v1/prumo-conectar?ir=' + C + '">Conectar Supabase</a></div>' +
+      '<details><summary>O que essa autorização permite</summary><ul><li>Criar o banco do Prumo, instalar e atualizar o sistema nele.</li><li>Ler os endereços e as chaves dos projetos dessa organização. Por isso, use uma organização só para o Prumo.</li><li>Você pode retirar a autorização quando quiser, no painel do Supabase, em OAuth Apps. O sistema continua funcionando.</li></ul></details></section>');
+  }
+  function senhas(){
+    $('sub').textContent = 'O sistema está instalado. Falta só a senha de cada hotel.';
+    var F = D.hoteis.filter(function(x){ return !x.feito; });
+    if (!pinta('senhas' + F.length, '<section>' + passos() + '</section><section><h2>Crie a senha do administrador</h2><p class="mut">O usuário é <b>ADM</b>. Use pelo menos 8 caracteres e anote: a Prumo não guarda essa senha.</p><form id="f">' +
+      F.map(function(x, i){ return '<div class="hot" style="margin-top:16px"><label for="s' + i + '">' + esc(x.nome) + '</label><input id="s' + i + '" type="password" autocomplete="new-password" minlength="8" maxlength="60" required placeholder="Senha"><input id="r' + i + '" type="password" autocomplete="new-password" maxlength="60" required placeholder="Repita a senha" aria-label="Repita a senha de ' + esc(x.nome) + '"></div>'; }).join('') +
+      '<label style="display:flex;gap:10px;align-items:center;font-weight:500;margin:16px 0"><input type="checkbox" id="ver" style="width:20px;height:20px"> Mostrar as senhas</label><div id="msg"></div><button class="btn pri" type="submit" style="margin-top:12px">Concluir a instalação</button></form></section>')) return;
+    $('ver').onchange = function(){ var t = this.checked ? 'text' : 'password'; F.forEach(function(x, i){ $('s' + i).type = $('r' + i).type = t; }); };
+    $('f').onsubmit = async function(ev){
+      ev.preventDefault(); var b = this.querySelector('button'), S = {}, ruim = '';
+      F.forEach(function(x, i){ S[x.slug] = $('s' + i).value; if ($('s' + i).value !== $('r' + i).value && !ruim) ruim = x.nome + ': as duas senhas não são iguais.'; });
+      if (ruim) { $('msg').innerHTML = '<div class="erro">' + esc(ruim) + '</div>'; return; }
+      b.disabled = true; b.textContent = 'Concluindo...'; $('msg').innerHTML = '';
+      try {
+        var r = await (await fetch(URL0 + '/functions/v1/prumo-conectar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'senhas', c: C, senhas: S }) })).json();
+        if (!r.ok) throw new Error(r.erro || 'Não deu certo. Tente de novo.');
+        if ((r.avisos || []).length) alerta = r.avisos.join(' ');
+        olhar();
+      } catch (e) { $('msg').innerHTML = '<div class="erro">' + esc(/fetch|json|Unexpected/i.test(e.message) ? 'Sem conexão. Tente de novo.' : e.message) + '</div>'; b.disabled = false; b.textContent = 'Concluir a instalação'; }
+    };
+  }
+  var alerta = '';
+  function mostra(){
+    $('tit').textContent = D.nome; var s = D.status;
+    if (s === 'aguardando') return conectar(volta === 'negado' ? 'A autorização foi cancelada no Supabase. Quando quiser, clique em Conectar Supabase de novo.' : volta === 'falhou' ? 'O Supabase não concluiu a autorização. Tente conectar de novo.' : '');
+    if (s === 'senhas') return senhas();
+    if (s === 'pronto') {
+      $('sub').textContent = 'O sistema está no ar.';
+      var H = D.hoteis, txt = D.nome + '\n' + D.url + '\n' + (D.numero ? 'Gerência da rede, código no aplicativo: ' + D.numero + '\n' : '') + H.map(function(x){ return x.nome + ', código no aplicativo: ' + (x.numero || '-'); }).join('\n') + '\nUsuário: ADM, com a senha criada na instalação.';
+      if (pinta('pronto', (alerta ? '<section class="av">' + esc(alerta) + '</section>' : '') + '<section><h2>Pronto para usar</h2><p class="mut">Entre com o usuário <b>ADM</b> e a senha que você criou.</p><div class="lin"><a class="btn pri" href="' + esc(D.url) + '">Abrir o sistema</a><button class="btn" id="cp">Copiar os acessos</button></div></section>' +
+        '<section><h2>No celular</h2><p class="mut">Baixe o aplicativo Prumo na Play Store e digite o código do hotel.</p><div>' + (D.numero ? '<div class="cod"><span>Gerência da rede</span><b>' + esc(D.numero) + '</b></div>' : '') + H.map(function(x){ return '<div class="cod"><span>' + esc(x.nome) + '</span><b>' + esc(x.numero || '-') + '</b></div>'; }).join('') + '</div></section>'))
+        $('cp').onclick = function(){ var b = this; navigator.clipboard.writeText(txt).then(function(){ b.textContent = 'Copiado'; }, function(){ b.textContent = 'Não deu para copiar'; }); };
+      return;
+    }
+    if (s === 'erro') {
+      $('sub').textContent = 'A instalação parou. A Prumo já foi avisada.';
+      if (pinta('erro' + D.detalhe, '<section>' + passos(true) + '<div class="erro">' + esc(D.detalhe) + '</div><div class="lin"><button class="btn pri" id="rp">Tentar de novo</button></div></section>'))
+        $('rp').onclick = async function(){ this.disabled = true; try { await rpc('prumo_conectar_repetir', { p_codigo: C }); } catch (e) {} tela = ''; olhar(); };
+      return;
+    }
+    $('sub').textContent = 'Instalando. Pode fechar esta página: a instalação continua, e este mesmo link mostra o andamento.';
+    pinta('anda' + s + D.detalhe, '<section>' + passos() + '<p class="mut">' + esc(D.detalhe || '') + '. Costuma levar 5 minutos.</p></section>');
+  }
+  async function olhar(){
+    clearTimeout(T);
+    try {
+      var d = await rpc('prumo_conectar_ver', { p_codigo: C }); falhas = 0;
+      if (!d.ok) return fim('Este link não vale mais', 'Ele venceu ou foi trocado por outro. Peça um novo para a Prumo.');
+      D = d; mostra();
+      if (['aguardando', 'senhas', 'pronto', 'erro'].indexOf(d.status) < 0) T = setTimeout(olhar, 3000);
+    } catch (e) { if (++falhas > 4 && !D) fim('Não deu para abrir agora', 'Confira a internet e atualize a página.'); else T = setTimeout(olhar, 4000); }
+  }
+  if (C === 'vencido') return fim('O tempo acabou', 'A autorização demorou mais de 20 minutos. Abra de novo o link que a Prumo enviou e conecte outra vez.');
+  if (C === 'falhou') return fim('Algo falhou aqui', 'Abra de novo o link que a Prumo enviou. Se repetir, fale com a gente.');
+  if (!/^[0-9a-f]{32}$/.test(C)) return fim('Este link não vale mais', 'Confira se o endereço está completo ou peça um novo para a Prumo.');
+  olhar();
+})();
+</script>
+</body>
+</html>
