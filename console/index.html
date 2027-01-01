@@ -115,7 +115,28 @@ pre.sql{background:var(--noite);color:#D6DEEA;border-radius:12px;padding:14px;fo
 .aviso{display:flex;gap:10px;background:var(--at-bg);color:var(--at);border-radius:12px;padding:12px 14px;font-size:14px;margin-bottom:14px}
 .aviso.info{background:#E3EAFD;color:#1E3FA8}
 .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--noite);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;z-index:60;box-shadow:0 8px 24px rgba(0,0,0,.2)}
-@media (max-width:760px){.lado{width:100%;flex:1 1 100%;flex-direction:row;flex-wrap:wrap;padding:12px}.lado .marca{padding:0 8px 0 0}.lado .rodape{display:none}.nav{width:auto}.main{padding:20px}.form{grid-template-columns:1fr}.rede .nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grupo{font-size:12px;color:#7C8799;padding:14px 12px 4px}
+.nav .sel{margin-left:auto;background:#2A3140;color:#fff;border-radius:999px;font-size:12px;font-weight:600;padding:1px 8px}
+.nav .sel.bad{background:#9B1C1C}
+.mut{color:var(--mut);font-size:14px}p.mut{margin:0 0 12px}.urg{color:var(--urg)}
+.lk{background:none;border:0;padding:0;color:var(--cob);cursor:pointer;text-decoration:underline;font:inherit;text-align:left}
+.acoes{display:flex;gap:8px;flex-wrap:wrap}.bts{text-align:right;white-space:nowrap}
+.cabp{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}.cabp h2{margin:0}
+.volta{display:inline-flex;align-items:center;gap:6px;font-size:14px;text-decoration:none;margin-bottom:8px}
+.pend{display:flex;gap:14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--s3)}.pend:last-child{border-bottom:0;padding-bottom:0}.pend>div{flex:1;min-width:0}.pend>i{font-size:22px;color:var(--mut)}.pend.g0>i{color:var(--urg)}.pend.g1>i{color:var(--at)}
+.funis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.funil{background:var(--s1);border-radius:14px;padding:14px 16px;text-decoration:none;color:var(--ink);display:flex;flex-direction:column}.funil b{font-family:"Space Grotesk",sans-serif;font-size:28px;line-height:1.1}.funil span{font-weight:600;margin-top:4px}.funil small{color:var(--mut);font-size:13px}.funil:hover{background:var(--s3)}
+a.rede{text-decoration:none;color:var(--ink)}a.rede:hover{border-color:var(--mut)}
+.prog{height:6px;border-radius:6px;background:var(--s3);overflow:hidden;margin-bottom:6px}.prog i{display:block;height:100%;background:var(--sinal)}
+.passos{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 20px}.passos.col{grid-template-columns:1fr}.passos li{display:flex;gap:10px;align-items:center;color:var(--mut)}.passos li i{font-size:20px}.passos li.ok{color:var(--ink)}.passos li.ok i{color:var(--sinal-t)}.passos li.agora{color:var(--ink);font-weight:600}.passos li.falhou{color:var(--urg)}
+.gira{animation:gira 1s linear infinite}@keyframes gira{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){.gira{animation:none}}
+.caixa{background:var(--s1);border-radius:14px;padding:14px 16px}.caixa td{padding:8px 12px}
+.lin{display:flex;gap:8px;align-items:center;margin-bottom:8px}.lin input{height:42px;border:1px solid var(--bd);border-radius:10px;padding:0 12px;min-width:0}
+.precos{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:20px}.precos h3{font-size:16px;margin-bottom:4px}.precos td{padding:8px 0}
+.guia{font-size:14px;line-height:1.7;padding-left:20px;margin:0 0 12px}
+td select{height:36px;border:1px solid var(--bd);border-radius:10px;padding:0 8px;background:#fff}
+.rotc{font-size:13px;font-weight:600;color:var(--mut);margin-bottom:6px}[hidden]{display:none!important}
+@media (max-width:760px){.grupo{display:none}.lado{width:100%;flex:0 0 auto;flex-direction:row;padding:10px 12px;overflow-x:auto}#app{flex-direction:column;flex-wrap:nowrap}.main{flex:1 1 auto;width:100%}.lado .marca{padding:0 8px 0 0}.lado .marca small{display:none}.nav{flex:0 0 auto}.lado .rodape{display:none}.nav{width:auto}.main{padding:20px}.form{grid-template-columns:1fr}.rede .nums{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -148,13 +169,19 @@ pre.sql{background:var(--noite);color:#D6DEEA;border-radius:12px;padding:14px;fo
       <svg width="24" height="36" viewBox="0 0 80 120" aria-hidden="true"><circle cx="46" cy="38" r="24" fill="none" stroke="#fff" stroke-width="10"/><line x1="22" y1="14" x2="22" y2="92" stroke="#fff" stroke-width="10" stroke-linecap="round"/><path d="M9 96 H35 L22 118 Z" fill="#1FCB86"/></svg>
       <div><b>prumo<span>.</span></b><small>Console</small></div>
     </div>
-    <button class="nav on" data-v="geral"><i class="ti ti-layout-dashboard" aria-hidden="true"></i> Visão geral</button>
-    <button class="nav" data-v="redes"><i class="ti ti-building-community" aria-hidden="true"></i> Redes</button>
-    <button class="nav" data-v="leads"><i class="ti ti-address-book" aria-hidden="true"></i> Contatos do site</button>
+    <button class="nav on" data-v="geral"><i class="ti ti-checklist" aria-hidden="true"></i> Hoje <span class="sel" id="n-geral" hidden></span></button>
+    <div class="grupo">Vendas</div>
+    <button class="nav" data-v="leads"><i class="ti ti-address-book" aria-hidden="true"></i> Contatos <span class="sel" id="n-leads" hidden></span></button>
+    <button class="nav" data-v="demos"><i class="ti ti-player-play" aria-hidden="true"></i> Demonstrações</button>
     <button class="nav" data-v="propostas"><i class="ti ti-file-dollar" aria-hidden="true"></i> Propostas</button>
+    <button class="nav" data-v="contratos"><i class="ti ti-file-certificate" aria-hidden="true"></i> Contratos</button>
+    <div class="grupo">Clientes</div>
+    <button class="nav" data-v="clientes"><i class="ti ti-building-community" aria-hidden="true"></i> Clientes</button>
+    <button class="nav" data-v="monitor"><i class="ti ti-shield-check" aria-hidden="true"></i> Monitoramento <span class="sel bad" id="n-monitor" hidden></span></button>
+    <div class="grupo">Prumo</div>
+    <button class="nav" data-v="ajustes"><i class="ti ti-settings" aria-hidden="true"></i> Ajustes</button>
     <button class="nav" data-v="eventos"><i class="ti ti-history" aria-hidden="true"></i> Atividade</button>
-    <button class="nav" data-v="conta"><i class="ti ti-shield-lock" aria-hidden="true"></i> Conta</button>
-    <div class="rodape">Sincronização automática a cada 6 h.<br><button class="nav" id="b-sair" style="padding:0;height:32px"><i class="ti ti-logout" aria-hidden="true"></i> Sair</button></div>
+    <div class="rodape">Leitura automática a cada 6 h.<br><button class="nav" id="b-sair" style="padding:0;height:32px"><i class="ti ti-logout" aria-hidden="true"></i> Sair</button></div>
   </nav>
   <main class="main" id="vista"></main>
 </div>
@@ -162,7 +189,7 @@ pre.sql{background:var(--noite);color:#D6DEEA;border-radius:12px;padding:14px;fo
 <script>
 var PRUMO_URL='https://aeviragcoynacgclgzzi.supabase.co', PRUMO_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFldmlyYWdjb3luYWNnY2xnenppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NTI3MzQsImV4cCI6MjExMTUyODczNH0.gdeiNdvkGFdOIbsFHfyAjFOak16AtdpVaNoi1FZdYJE';
 var CONECTOR_SQL="-- R2 · Conector Prumo\n-- Liga o sistema da Regional 2 ao Console Prumo:\n--   1) estatisticas para o Console e para o site (somente numeros, sem dados pessoais)\n--   2) adicionar, editar, mandar para a lixeira, restaurar e excluir hoteis: SO pelo Console Prumo\n-- O Console se identifica com um token; aqui fica apenas o hash dele.\n\ncreate table if not exists r2_seguro.prumo_cfg (\n  id int primary key default 1 check (id = 1),\n  token_hash text not null,\n  ligado_em timestamptz not null default now()\n);\nalter table r2_seguro.prumo_cfg enable row level security;\nrevoke all on r2_seguro.prumo_cfg from public, anon, authenticated;\n\ninsert into r2_seguro.prumo_cfg (id, token_hash) values (1, '__HASH__')\non conflict (id) do update set token_hash = excluded.token_hash, ligado_em = now();\n\ncreate or replace function r2_seguro.prumo_exige(p_token text) returns void\nlanguage plpgsql security definer set search_path = r2_seguro, extensions, public as $$\nbegin\n  if not exists (select 1 from r2_seguro.prumo_cfg\n                 where token_hash = encode(extensions.digest(coalesce(p_token, ''), 'sha256'), 'hex')) then\n    perform pg_sleep(0.5);\n    raise exception 'acesso negado';\n  end if;\nend $$;\n\ncreate or replace function r2_seguro.ts(t text) returns timestamptz language plpgsql immutable as $$\nbegin\n  if t is null or t = '' then return null; end if;\n  return t::timestamptz;\nexception when others then return null;\nend $$;\n\ncreate or replace function r2_seguro.jlen(t text) returns int language plpgsql immutable as $$\ndeclare j jsonb;\nbegin\n  if t is null or t = '' then return 0; end if;\n  j := t::jsonb;\n  if jsonb_typeof(j) = 'array' then return jsonb_array_length(j); end if;\n  return 0;\nexception when others then return 0;\nend $$;\n\n-- 1) estatisticas\ncreate or replace function public.prumo_estatisticas(p_token text) returns jsonb\nlanguage plpgsql security definer set search_path = public, r2_seguro, extensions as $$\ndeclare\n  ini timestamptz := (date_trunc('month', now() at time zone 'America/Sao_Paulo')) at time zone 'America/Sao_Paulo';\n  hoje timestamptz := (date_trunc('day', now() at time zone 'America/Sao_Paulo')) at time zone 'America/Sao_Paulo';\n  res jsonb;\nbegin\n  perform r2_seguro.prumo_exige(p_token);\n  select coalesce(jsonb_agg(jsonb_build_object(\n    'slug', h.slug, 'nome', h.nome,\n    'ativo', coalesce(h.ativo, true), 'lixeira', h.excluido_em is not null,\n    'aptos', coalesce((select r2_seguro.jlen(valor) from public.r2_config where hotel = h.slug and chave = 'apartamentosExtras'), 0),\n    'areas', coalesce((select r2_seguro.jlen(valor) from public.r2_config where hotel = h.slug and chave = 'areasComuns'), 0),\n    'usuarios', (select count(*) from public.r2_usuarios u where u.hotel = h.slug and u.id not like 'adm-%'),\n    'abertos', c.abertos, 'urgentes', c.urgentes, 'criados_mes', c.criados_mes,\n    'concluidos_mes', c.concluidos_mes, 'concluidos_hoje', c.concluidos_hoje,\n    'concluidos_total', c.concluidos_total, 'chamados_total', c.total,\n    'tempo_medio_h', c.tempo_medio_h,\n    'preventivas', (select count(*) from public.r2_preventivas p where p.hotel = h.slug and p.ativo)\n  ) order by h.ordem), '[]'::jsonb)\n  into res\n  from public.r2_hoteis h\n  left join lateral (\n    select\n      count(*) filter (where status in ('Aberto','Andamento')) abertos,\n      count(*) filter (where status in ('Aberto','Andamento') and prioridade = 'Urgente') urgentes,\n      count(*) filter (where r2_seguro.ts(\"criadoEm\") >= ini) criados_mes,\n      count(*) filter (where status = 'Concluido' and r2_seguro.ts(\"concluidoEm\") >= ini) concluidos_mes,\n      count(*) filter (where status = 'Concluido' and r2_seguro.ts(\"concluidoEm\") >= hoje) concluidos_hoje,\n      count(*) filter (where status = 'Concluido') concluidos_total,\n      count(*) total,\n      round((avg(extract(epoch from r2_seguro.ts(\"concluidoEm\") - r2_seguro.ts(\"criadoEm\")) / 3600)\n        filter (where status = 'Concluido' and r2_seguro.ts(\"concluidoEm\") >= ini\n                and r2_seguro.ts(\"concluidoEm\") >= r2_seguro.ts(\"criadoEm\")))::numeric, 1) tempo_medio_h\n    from public.r2_chamados ch where ch.hotel = h.slug\n  ) c on true;\n  return jsonb_build_object('sistema', 'r2', 'gerado_em', now(), 'hoteis', res);\nend $$;\n\n-- 2) hoteis: so pelo Console Prumo\ncreate or replace function public.prumo_hotel_salvar(p_token text, h_slug text, h_nome text, h_ativo boolean, h_novo boolean, p_adm_senha text default null)\nreturns text language plpgsql security definer set search_path = public, r2_seguro, extensions as $$\ndeclare existe boolean; prox int;\nbegin\n  perform r2_seguro.prumo_exige(p_token);\n  h_slug := lower(trim(h_slug)); h_nome := trim(h_nome);\n  if h_slug !~ '^[a-z0-9][a-z0-9-]{1,39}$' then raise exception 'identificador invalido'; end if;\n  if coalesce(length(h_nome), 0) < 4 then raise exception 'nome invalido'; end if;\n  select exists(select 1 from public.r2_hoteis where slug = h_slug) into existe;\n  if h_novo then\n    if existe then raise exception 'hotel ja existe'; end if;\n    if length(coalesce(p_adm_senha, '')) < 8 then raise exception 'defina a senha do usuario ADM (minimo 8 caracteres)'; end if;\n    select coalesce(max(ordem), 0) + 1 into prox from public.r2_hoteis;\n    insert into public.r2_hoteis(slug, nome, ordem, ativo, seguro) values (h_slug, h_nome, prox, true, true);\n    insert into public.r2_usuarios(id, hotel, nome, login, senha, perfil)\n      values ('adm-' || h_slug, h_slug, 'ADM', 'ADM', r2_seguro.hash(p_adm_senha), 'admin') on conflict (id) do nothing;\n  else\n    if not existe then raise exception 'hotel nao encontrado'; end if;\n    update public.r2_hoteis set nome = h_nome, ativo = coalesce(h_ativo, ativo) where slug = h_slug;\n  end if;\n  return 'ok';\nend $$;\n\ncreate or replace function public.prumo_hotel_lixeira(p_token text, p_slug text, p_motivo text default null)\nreturns jsonb language plpgsql security definer set search_path = public, r2_seguro, extensions as $$\ndeclare h public.r2_hoteis; snap jsonb; bid bigint;\nbegin\n  perform r2_seguro.prumo_exige(p_token);\n  select * into h from public.r2_hoteis where slug = p_slug;\n  if not found then raise exception 'hotel nao encontrado'; end if;\n  if h.excluido_em is not null then raise exception 'hotel ja esta na lixeira'; end if;\n  if (select count(*) from public.r2_hoteis where excluido_em is null and slug <> p_slug) = 0 then\n    raise exception 'nao e possivel retirar o ultimo hotel';\n  end if;\n  snap := public.r2_hotel_snapshot(p_slug);\n  insert into public.r2_hoteis_backup(slug, nome, tipo, motivo, criado_por, registros, dados)\n    values (p_slug, h.nome, 'lixeira', nullif(trim(p_motivo),''), 'PRUMO', (snap->>'registros')::int, snap) returning id into bid;\n  update public.r2_hoteis set ativo = false, excluido_em = now(), excluido_por = 'PRUMO' where slug = p_slug;\n  return jsonb_build_object('ok', true, 'backup_id', bid, 'registros', snap->'registros');\nend $$;\n\ncreate or replace function public.prumo_hotel_restaurar(p_token text, p_slug text)\nreturns text language plpgsql security definer set search_path = public, r2_seguro, extensions as $$\nbegin\n  perform r2_seguro.prumo_exige(p_token);\n  update public.r2_hoteis set ativo = true, excluido_em = null, excluido_por = null where slug = p_slug and excluido_em is not null;\n  if not found then raise exception 'hotel nao esta na lixeira'; end if;\n  return 'ok';\nend $$;\n\ncreate or replace function public.prumo_hotel_excluir(p_token text, p_slug text, p_confirma text, p_motivo text default null)\nreturns jsonb language plpgsql security definer set search_path = public, r2_seguro, extensions as $$\ndeclare h public.r2_hoteis; snap jsonb; bid bigint; t text; n int; tot int := 0;\nbegin\n  perform r2_seguro.prumo_exige(p_token);\n  select * into h from public.r2_hoteis where slug = p_slug;\n  if not found then raise exception 'hotel nao encontrado'; end if;\n  if h.excluido_em is null then raise exception 'mande o hotel para a lixeira antes de excluir de vez'; end if;\n  if upper(trim(coalesce(p_confirma,''))) <> upper(trim(h.nome)) then raise exception 'nome de confirmacao nao confere'; end if;\n  snap := public.r2_hotel_snapshot(p_slug);\n  insert into public.r2_hoteis_backup(slug, nome, tipo, motivo, criado_por, registros, dados)\n    values (p_slug, h.nome, 'definitivo', nullif(trim(p_motivo),''), 'PRUMO', (snap->>'registros')::int, snap) returning id into bid;\n  for t in select public.r2_tabelas_hotel() loop\n    execute format('delete from public.%I where hotel = $1', t) using p_slug;\n    get diagnostics n = row_count; tot := tot + n;\n  end loop;\n  delete from public.r2_hoteis where slug = p_slug;\n  return jsonb_build_object('ok', true, 'backup_id', bid, 'apagados', tot);\nend $$;\n\n-- 3) Dashboard da rede: nao adiciona nem retira hotel (so edita nome)\ncreate or replace function r2_seguro.so_prumo() returns void language plpgsql as $$\nbegin\n  raise exception 'Adicionar ou retirar hoteis e feito pela Prumo. Fale com o suporte.';\nend $$;\n\ndo $$\ndeclare src text;\nbegin\n  -- r2_hotel_salvar: bloqueia h_novo\n  select pg_get_functiondef('public.r2_hotel_salvar(text,text,text,text,boolean,boolean,text)'::regprocedure) into src;\n  if position('so_prumo' in src) = 0 then\n    src := replace(src, 'if h_novo then', 'if h_novo then perform r2_seguro.so_prumo();');\n    execute src;\n  end if;\n  -- excluir, restaurar e recriar: bloqueados no Dashboard\n  select pg_get_functiondef('public.r2_hotel_excluir(text,text,text,text,text,text)'::regprocedure) into src;\n  if position('so_prumo' in src) = 0 then\n    src := regexp_replace(src, 'begin\\s', 'begin perform r2_seguro.so_prumo(); ');\n    execute src;\n  end if;\n  select pg_get_functiondef('public.r2_hotel_restaurar(text,text,text)'::regprocedure) into src;\n  if position('so_prumo' in src) = 0 then\n    src := regexp_replace(src, 'begin\\s', 'begin perform r2_seguro.so_prumo(); ');\n    execute src;\n  end if;\n  select pg_get_functiondef('public.r2_hotel_recriar(text,text,bigint,jsonb)'::regprocedure) into src;\n  if position('so_prumo' in src) = 0 then\n    src := regexp_replace(src, 'begin\\s', 'begin perform r2_seguro.so_prumo(); ');\n    execute src;\n  end if;\nend $$;\n\nrevoke all on function r2_seguro.prumo_exige(text) from public, anon, authenticated;\nrevoke all on function public.prumo_estatisticas(text) from public;\nrevoke all on function public.prumo_hotel_salvar(text,text,text,boolean,boolean,text) from public;\nrevoke all on function public.prumo_hotel_lixeira(text,text,text) from public;\nrevoke all on function public.prumo_hotel_restaurar(text,text) from public;\nrevoke all on function public.prumo_hotel_excluir(text,text,text,text) from public;\ngrant execute on function public.prumo_estatisticas(text) to anon, authenticated;\ngrant execute on function public.prumo_hotel_salvar(text,text,text,boolean,boolean,text) to anon, authenticated;\ngrant execute on function public.prumo_hotel_lixeira(text,text,text) to anon, authenticated;\ngrant execute on function public.prumo_hotel_restaurar(text,text) to anon, authenticated;\ngrant execute on function public.prumo_hotel_excluir(text,text,text,text) to anon, authenticated;\nnotify pgrst, 'reload schema';\n\nselect 'prumo_ok' as marca, (select count(*) from r2_seguro.prumo_cfg) as cfg;\n";
-var S={tk:null,d:null,v:'geral'};
+var S={tk:null,d:null,a:null,v:'geral',arg:'',trava:false},VISTAS={},AO_CARREGAR=[];
 try{S.tk=sessionStorage.getItem('prumo_tk');}catch(e){}
 
 function $(id){return document.getElementById(id);}
@@ -172,7 +199,7 @@ function dt(v){if(!v)return '—';var d=new Date(v);return d.toLocaleDateString(
 function horas(h){if(h==null)return '—';h=Number(h);if(h<1)return Math.round(h*60)+' min';if(h<48)return h.toFixed(1).replace('.',',')+' h';return (h/24).toFixed(1).replace('.',',')+' d';}
 function toast(m){var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove();},3500);}
 function msgErro(e){var m=String(e&&e.message||e);
-  var map=[[/sessao expirada/,'Sua sessão expirou. Entre de novo.'],[/acesso negado/,'O sistema da rede recusou o acesso. Confira se o conector foi instalado com o token atual.'],[/Failed to fetch|NetworkError/,'Sem conexão com o servidor.'],[/PGRST202|Could not find the function/,'O conector Prumo ainda não está instalado no banco dessa rede.'],[/e-mail ou senha/,'E-mail ou senha incorretos.'],[/muitas tentativas/,'Muitas tentativas. Aguarde 15 minutos.'],[/10 caracteres/,'A senha precisa ter pelo menos 10 caracteres.'],[/nome de confirmacao/,'O nome digitado não confere com o do hotel.'],[/ultimo hotel/,'Não é possível retirar o único hotel ativo.'],[/lixeira antes/,'Mande o hotel para a lixeira antes de excluir de vez.'],[/hotel ja existe/,'Já existe um hotel com esse identificador.'],[/identificador invalido/,'Identificador inválido: use letras minúsculas, números e hífen.'],[/senha do usuario ADM/,'Defina a senha do usuário ADM (mínimo 8 caracteres).'],[/duplicate key.*slug/,'Já existe uma rede com esse identificador.']];
+  var map=[[/chave e secreta/,'Essa é uma chave secreta. Use a chave pública (anon ou publishable).'],[/falta o token|token da API/,'Falta o token do Supabase no cofre da central. Veja em Ajustes.'],[/sessao expirada/,'Sua sessão expirou. Entre de novo.'],[/acesso negado/,'O sistema da rede recusou o acesso. Confira se o conector foi instalado com o token atual.'],[/Failed to fetch|NetworkError/,'Sem conexão com o servidor.'],[/PGRST202|Could not find the function/,'O conector Prumo ainda não está instalado no banco dessa rede.'],[/e-mail ou senha/,'E-mail ou senha incorretos.'],[/muitas tentativas/,'Muitas tentativas. Aguarde 15 minutos.'],[/10 caracteres/,'A senha precisa ter pelo menos 10 caracteres.'],[/nome de confirmacao/,'O nome digitado não confere com o do hotel.'],[/ultimo hotel/,'Não é possível retirar o único hotel ativo.'],[/lixeira antes/,'Mande o hotel para a lixeira antes de excluir de vez.'],[/hotel ja existe/,'Já existe um hotel com esse identificador.'],[/identificador invalido/,'Identificador inválido: use letras minúsculas, números e hífen.'],[/senha do usuario ADM/,'Defina a senha do usuário ADM (mínimo 8 caracteres).'],[/duplicate key.*slug/,'Já existe uma rede com esse identificador.']];
   for(var i=0;i<map.length;i++)if(map[i][0].test(m))return map[i][1];return m;}
 
 async function rpc(fn,args,url,key){
@@ -208,286 +235,39 @@ async function sair(expirou){
   if(expirou){$('l-erro').textContent='Sua sessão expirou. Entre de novo.';$('l-erro').classList.remove('hide');}
 }
 $('b-sair').addEventListener('click',function(){sair(false);});
-document.querySelectorAll('.nav[data-v]').forEach(function(b){b.addEventListener('click',function(){S.v=b.dataset.v;document.querySelectorAll('.nav[data-v]').forEach(function(x){x.classList.toggle('on',x===b);});render();});});
+document.querySelector('.lado').addEventListener('click',function(e){var b=e.target.closest('.nav[data-v]');if(b)ir(b.dataset.v);});
+window.addEventListener('hashchange',function(){if(S.trava)return;fecharModal();render();window.scrollTo(0,0);});
 
-async function carregar(){S.d=await rpc('prumo_painel',{p_token:S.tk});}
+/* ---------- carga unica, telas e enderecos (#tela ou #cliente/identificador) ---------- */
+async function carregar(){var a=await rpc('prumo_console',{p_token:S.tk});S.a=a;S.d=a.painel;AO_CARREGAR.forEach(function(f){f(a);});}
 async function recarregar(){await carregar();render();}
-
-/* ---------- vistas ---------- */
+function ir(v,arg){var h='#'+v+(arg?'/'+encodeURIComponent(arg):'');if(location.hash!==h)history.pushState(null,'',h);fecharModal();render();window.scrollTo(0,0);}
 function render(){
-  var v=$('vista');
-  if(S.v==='geral')v.innerHTML=vGeral();
-  else if(S.v==='redes')v.innerHTML=vRedes();
-  else if(S.v==='eventos')v.innerHTML=vEventos();
-  else if(S.v==='propostas'){v.innerHTML='<div class="topo"><div><h1>Propostas</h1></div></div><section class="painel"><div class="vazio">Carregando...</div></section>';carregarPropostas();}
-  else if(S.v==='leads'){v.innerHTML='<div class="topo"><div><h1>Contatos do site</h1><p>Pedidos de demonstração enviados pelo formulário.</p></div></div><section class="painel"><div class="vazio">Carregando...</div></section>';carregarLeads();}
-  else v.innerHTML=vConta();
+  if(!S.tk||!S.a)return;
+  var p=location.hash.slice(1).split('/');S.v=VISTAS[p[0]]?p[0]:'geral';S.arg=decodeURIComponent(p[1]||'');
+  $('vista').innerHTML=VISTAS[S.v](S.arg);
+  document.querySelectorAll('.nav[data-v]').forEach(function(x){x.classList.toggle('on',x.dataset.v===(S.v==='cliente'?'clientes':S.v));});
+  selo('n-geral',pendencias().filter(function(x){return x.g<2;}).length);selo('n-leads',(S.a.leads||[]).filter(function(l){return l.status==='novo';}).length);selo('n-monitor',((S.a.monitor||{}).alertas||[]).length);
 }
+function selo(id,q){var e=$(id);e.textContent=q;e.hidden=!q;}
+setInterval(function(){if(S.tk&&S.a&&!$('fundo')&&!S.trava&&document.visibilityState==='visible'&&S.v!=='ajustes')recarregar().catch(function(){});},600000);
 function kpi(r,v,s){return '<div class="kpi"><span class="rot">'+esc(r)+'</span><b>'+v+'</b>'+(s?'<small>'+esc(s)+'</small>':'')+'</div>';}
-function vGeral(){
-  var p=S.d.publico||{},R=S.d.redes||[];
-  var ativas=R.filter(function(r){return r.status==='ativa';}).length,teste=R.filter(function(r){return r.status==='teste';}).length;
-  var serie=(S.d.serie||[]).slice(-30),max=Math.max.apply(null,serie.map(function(x){return x.concluidos_total||0;}).concat([1]));
-  return '<div class="topo"><div><h1>Visão geral</h1><p>Todas as redes que usam a Prumo, somadas.</p></div>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="atualizarTodas(this)"><i class="ti ti-refresh" aria-hidden="true"></i> Atualizar agora</button><button class="btn pri" onclick="redeForm()"><i class="ti ti-plus" aria-hidden="true"></i> Nova rede</button></div></div>'+
-    '<div class="kpis">'+kpi('Redes',n(p.redes),ativas+' ativas · '+teste+' em teste')+kpi('Hotéis',n(p.hoteis))+kpi('Apartamentos',n(p.aptos))+kpi('Áreas comuns',n(p.areas))+kpi('Usuários',n(p.usuarios))+'</div>'+
-    '<div class="kpis">'+kpi('Chamados no mês',n(p.concluidos_mes),'concluídos')+kpi('Chamados no total',n(p.concluidos_total),'concluídos de '+n(p.chamados_total))+kpi('Tempo médio',horas(p.tempo_medio_h),'para concluir, no mês')+kpi('Atualizado',p.atualizado_em?dt(p.atualizado_em):'—')+'</div>'+
-    '<div class="grid2"><section class="painel"><h2>Chamados concluídos (acumulado)</h2>'+
-      (serie.length?'<div class="graf" role="img" aria-label="Chamados concluídos acumulados por dia">'+serie.map(function(x){return '<span style="height:'+Math.max(2,(x.concluidos_total||0)*100/max)+'%" title="'+esc(new Date(x.dia+'T12:00').toLocaleDateString('pt-BR')+': '+n(x.concluidos_total))+'"></span>';}).join('')+'</div><div class="sync" style="margin-top:8px">Um ponto por dia, a partir da primeira sincronização.</div>':'<div class="vazio">O gráfico aparece depois da primeira sincronização.</div>')+
-    '</section><section class="painel"><h2>Redes</h2>'+(R.length?'<div class="tbl-wrap"><table><thead><tr><th>Rede</th><th>Situação</th><th class="n">Hotéis</th><th class="n">Aptos</th></tr></thead><tbody>'+
-      R.map(function(r){var hs=(r.hoteis||[]).filter(function(h){return h.ativo&&!h.lixeira;});return '<tr><td><b>'+esc(r.nome)+'</b></td><td>'+pillStatus(r.status)+'</td><td class="n">'+hs.length+'</td><td class="n">'+n(hs.reduce(function(s,h){return s+(h.aptos||0);},0))+'</td></tr>';}).join('')+
-      '</tbody></table></div>':'<div class="vazio">Nenhuma rede cadastrada.</div>')+'</section></div>';
-}
-function pillStatus(s){var m={ativa:['ok','Ativa'],teste:['teste','Em teste'],suspensa:['warn','Suspensa'],encerrada:['off','Encerrada']}[s]||['off',s];return '<span class="pill '+m[0]+'">'+esc(m[1])+'</span>';}
-function syncInfo(r){var u=r.ultima_sync;if(!r.conectada)return '<span class="sync"><span class="dot" style="background:#92400E"></span>Sem conector configurado</span>';
-  if(u&&u.ok===false&&(!r.ultima_leitura||new Date(u.em)>new Date(r.ultima_leitura)))return '<span class="sync" title="'+esc(u.erro)+'"><span class="dot" style="background:#9B1C1C"></span>Última sincronização falhou em '+dt(u.em)+'</span>';
-  if(!r.ultima_leitura)return '<span class="sync"><span class="dot" style="background:#7C8799"></span>Ainda não sincronizou</span>';
-  return '<span class="sync"><span class="dot" style="background:#1FCB86"></span>Dados lidos em '+dt(r.ultima_leitura)+'</span>';}
-function vRedes(){
-  var R=S.d.redes||[];
-  return '<div class="topo"><div><h1>Redes</h1><p>Cada rede tem o próprio sistema e banco. Hotéis entram e saem só por aqui.</p></div><button class="btn pri" onclick="redeForm()"><i class="ti ti-plus" aria-hidden="true"></i> Nova rede</button></div>'+
-  (R.length?'<div class="redes">'+R.map(function(r,i){
-    var hs=(r.hoteis||[]),viv=hs.filter(function(h){return h.ativo&&!h.lixeira;});
-    var soma=function(k){return viv.reduce(function(s,h){return s+(h[k]||0);},0);};
-    var lim=r.limite_hoteis?(' de '+r.limite_hoteis):'';
-    return '<article class="rede"><div class="cab"><div><h3>'+esc(r.nome)+'</h3><div class="sub">'+esc([r.cidade,r.plano].filter(Boolean).join(' · '))+'</div></div>'+pillStatus(r.status)+'</div>'+
-      '<div class="nums"><div><b>'+viv.length+'</b><small>hotéis'+esc(lim)+'</small></div><div><b>'+n(soma('aptos'))+'</b><small>aptos</small></div><div><b>'+n(soma('abertos'))+'</b><small>em aberto</small></div><div><b>'+n(soma('concluidos_mes'))+'</b><small>concl. mês</small></div></div>'+
-      syncInfo(r)+
-      '<div class="acoes"><button class="btn sm esc" onclick="hoteis('+i+')"><i class="ti ti-building" aria-hidden="true"></i> Hotéis</button>'+
-      '<button class="btn sm" onclick="atualizarRede('+i+',this)"><i class="ti ti-refresh" aria-hidden="true"></i> Atualizar</button>'+
-      '<button class="btn sm" onclick="redeForm('+i+')"><i class="ti ti-pencil" aria-hidden="true"></i> Editar</button>'+
-      '<button class="btn sm" onclick="conectorInfo('+i+')"><i class="ti ti-plug" aria-hidden="true"></i> Conector</button>'+
-      (r.dashboard_url?'<a class="btn sm" href="'+esc(r.dashboard_url)+'" target="_blank" rel="noopener"><i class="ti ti-external-link" aria-hidden="true"></i> Dashboard</a>':'')+'</div></article>';
-  }).join('')+'</div>':'<div class="painel"><div class="vazio">Nenhuma rede cadastrada. Clique em Nova rede.</div></div>');
-}
-function vEventos(){
-  var E=S.d.eventos||[];
-  var nome={login:'Entrou no Console',acesso_configurado:'Acesso configurado',senha_trocada:'Senha trocada',rede_criada:'Rede criada',rede_editada:'Rede editada',token_trocado:'Token do conector trocado',hotel_adicionado:'Hotel adicionado',hotel_editado:'Hotel editado',hotel_lixeira:'Hotel para a lixeira',hotel_restaurado:'Hotel restaurado',hotel_excluido:'Hotel excluído de vez',sync_manual:'Atualização manual',proposta_criada:'Proposta criada',proposta_editada:'Proposta editada',proposta_excluida:'Proposta excluída',precos_salvos:'Tabela de preços salva'};
-  return '<div class="topo"><div><h1>Atividade</h1><p>As últimas 40 ações no Console.</p></div></div><section class="painel">'+
-    (E.length?E.map(function(e){var d=e.detalhe||{};var extra=d.hotel||d.nome||'';return '<div class="ev"><time>'+dt(e.em)+'</time><div><b>'+esc(nome[e.acao]||e.acao)+'</b>'+(e.rede?' · '+esc(e.rede):'')+(extra?' · '+esc(extra):'')+'</div></div>';}).join(''):'<div class="vazio">Nada registrado ainda.</div>')+'</section>';
-}
-function vConta(){
-  return '<div class="topo"><div><h1>Conta</h1><p>Acesso do desenvolvedor.</p></div></div><section class="painel" style="max-width:560px"><h2>Trocar senha</h2>'+
-  '<form class="form" onsubmit="trocarSenha(event)"><div class="campo full"><label for="c-a">Senha atual</label><input id="c-a" type="password" autocomplete="current-password" required></div>'+
-  '<div class="campo"><label for="c-n">Nova senha</label><input id="c-n" type="password" autocomplete="new-password" minlength="10" required></div>'+
-  '<div class="campo"><label for="c-n2">Repita</label><input id="c-n2" type="password" autocomplete="new-password" minlength="10" required></div>'+
-  '<div class="full"><button class="btn pri" type="submit">Salvar nova senha</button><div id="c-msg"></div></div></form></section>';
-}
+function brl(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
+function dia(v){if(!v)return '—';return new Date(String(v).length<=10?v+'T12:00':v).toLocaleDateString('pt-BR');}
+function copiar(t,msg){navigator.clipboard.writeText(t).then(function(){toast(msg||'Copiado.');},function(){toast('Não deu para copiar. Selecione e copie o texto.');});}
 async function trocarSenha(ev){ev.preventDefault();var m=$('c-msg');
   if($('c-n').value!==$('c-n2').value){m.innerHTML='<div class="erro">As senhas não conferem.</div>';return;}
   try{await rpc('prumo_trocar_senha',{p_token:S.tk,p_atual:$('c-a').value,p_nova:$('c-n').value});m.innerHTML='<div class="okmsg" style="margin-top:12px">Senha trocada. As outras sessões foram encerradas.</div>';ev.target.reset();}
   catch(e){m.innerHTML='<div class="erro">'+esc(msgErro(e))+'</div>';}}
 
-var LEADS=[];
-async function carregarLeads(){try{var r=await Promise.all([rpc('prumo_leads',{p_token:S.tk}),rpc('prumo_propostas',{p_token:S.tk}),rpc('prumo_precos',{p_token:S.tk})]);LEADS=r[0]||[];PROP=r[1]||[];PRECOS=r[2];}catch(e){LEADS=[];toast(msgErro(e));}if(S.v==='leads')$('vista').innerHTML=vLeads();}
-function vLeads(){var st={novo:['teste','Novo'],contatado:['warn','Contatado'],proposta:['warn','Proposta'],fechado:['ok','Fechado'],descartado:['off','Descartado']};
-  return '<div class="topo"><div><h1>Contatos do site</h1><p>Pedidos de demonstração enviados pelo formulário.</p></div></div><section class="painel">'+
-  (LEADS.length?'<div class="tbl-wrap"><table><thead><tr><th>Data</th><th>Nome</th><th>Empresa</th><th class="n">Hotéis</th><th class="n">Aptos</th><th>Contato</th><th class="n">Proposta</th><th>Situação</th></tr></thead><tbody>'+
-   LEADS.map(function(l,i){return '<tr><td>'+dt(l.em)+'</td><td><b>'+esc(l.nome)+'</b>'+(l.mensagem?'<div class="sync" style="max-width:320px;white-space:normal">'+esc(l.mensagem)+'</div>':'')+'</td><td>'+esc(l.empresa||'—')+'</td><td class="n">'+(l.hoteis==null?'—':n(l.hoteis))+'</td><td class="n">'+(l.aptos==null?'—':n(l.aptos))+'</td><td>'+(l.email?'<a href="mailto:'+esc(l.email)+'">'+esc(l.email)+'</a><br>':'')+esc(l.fone||'')+'</td>'+leadProp(l)+
-    '<td><select aria-label="Situação do contato" onchange="leadStatus('+i+',this.value)">'+Object.keys(st).map(function(k){return '<option value="'+k+'"'+(l.status===k?' selected':'')+'>'+st[k][1]+'</option>';}).join('')+'</select></td></tr>';}).join('')+'</tbody></table></div>':'<div class="vazio">Nenhum contato recebido ainda.</div>')+'</section>';}
-function leadProp(l){var k=PROP.findIndex(function(p){return p.lead_id===l.id;});
-  if(k<0)return '<td class="n"><button class="btn sm" onclick="propostaForm(null,LEADS['+LEADS.indexOf(l)+'])">Montar</button></td>';
-  return '<td class="n"><button class="btn sm" onclick="propostaForm('+k+')" title="'+esc(PROP[k].numero)+'"><b>'+brl(PROP[k].valores&&PROP[k].valores.total)+'</b></button></td>';}
-async function leadStatus(i,v){try{await rpc('prumo_lead_status',{p_token:S.tk,p_id:LEADS[i].id,p_status:v,p_obs:LEADS[i].obs||null});LEADS[i].status=v;toast('Situação salva.');}catch(e){toast(msgErro(e));}}
-
-/* ---------- propostas e tabela de precos ---------- */
-var PROP=[],PRECOS=null,PE=null,_simT=null;
-function brl(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
-function dia(v){if(!v)return '—';return new Date(String(v).length<=10?v+'T12:00':v).toLocaleDateString('pt-BR');}
-var PST={rascunho:['teste','Rascunho'],enviada:['warn','Enviada'],aceita:['ok','Aceita'],recusada:['off','Recusada']};
-function propNome(p){return p.empresa||p.cliente||'Sem nome';}
-function propAptos(p){return (p.hoteis||[]).reduce(function(s,h){return s+(+h.aptos||0);},0);}
-async function carregarPropostas(){
-  try{var r=await Promise.all([rpc('prumo_propostas',{p_token:S.tk}),rpc('prumo_precos',{p_token:S.tk})]);PROP=r[0]||[];PRECOS=r[1];}
-  catch(e){toast(msgErro(e));}
-  if(S.v==='propostas')$('vista').innerHTML=vPropostas();
-  if(S.v==='leads')$('vista').innerHTML=vLeads();
-}
-function vPropostas(){
-  var abertas=PROP.filter(function(p){return p.status==='rascunho'||p.status==='enviada';}),aceitas=PROP.filter(function(p){return p.status==='aceita';});
-  var soma=function(L,k){return L.reduce(function(s,p){return s+Number(p.valores&&p.valores[k]||0);},0);};
-  return '<div class="topo"><div><h1>Propostas</h1><p>Cada contato do site gera uma proposta automática. Você também pode montar uma à mão.</p></div>'+
-    '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" onclick="precosForm()"><i class="ti ti-table" aria-hidden="true"></i> Tabela de preços</button><button class="btn pri" onclick="propostaForm()"><i class="ti ti-plus" aria-hidden="true"></i> Nova proposta</button></div></div>'+
-    '<div class="kpis">'+kpi('Em aberto',n(abertas.length),'rascunho ou enviada')+kpi('Valor em aberto',brl(soma(abertas,'total')),'implantação e licenças')+kpi('Aceitas',n(aceitas.length))+kpi('Valor aceito',brl(soma(aceitas,'total')),'+ '+brl(soma(aceitas,'cuidado_anual'))+' por ano de cuidado')+'</div>'+
-    '<section class="painel">'+(PROP.length?'<div class="tbl-wrap"><table><thead><tr><th>Proposta</th><th>Cliente</th><th>Origem</th><th class="n">Hotéis</th><th class="n">Aptos</th><th class="n">Total</th><th class="n">Cuidado/ano</th><th>Situação</th><th></th></tr></thead><tbody>'+
-      PROP.map(function(p,i){var v=p.valores||{};return '<tr><td><b>'+esc(p.numero)+'</b><div class="sync">'+dia(p.criada_em)+(p.validade?' · válida até '+dia(p.validade):'')+'</div></td>'+
-        '<td><b>'+esc(propNome(p))+'</b>'+(p.empresa&&p.cliente?'<div class="sync">'+esc(p.cliente)+'</div>':'')+'</td>'+
-        '<td>'+(p.origem==='auto'?'<span class="pill teste" title="Gerada pelo contato do site">Automática</span>'+(p.estimado?' <span class="pill warn" title="Aptos estimados">estimada</span>':''):'<span class="pill off">Manual</span>')+'</td>'+
-        '<td class="n">'+n((p.hoteis||[]).length)+'</td><td class="n">'+n(propAptos(p))+'</td><td class="n"><b>'+brl(v.total)+'</b></td><td class="n">'+brl(v.cuidado_anual)+'</td>'+
-        '<td><select aria-label="Situação da proposta" onchange="propStatus('+i+',this.value)">'+Object.keys(PST).map(function(k){return '<option value="'+k+'"'+(p.status===k?' selected':'')+'>'+PST[k][1]+'</option>';}).join('')+'</select></td>'+
-        '<td style="text-align:right;white-space:nowrap"><button class="btn sm" onclick="propostaForm('+i+')">Abrir</button> <button class="btn sm" onclick="propImprimir('+i+')" aria-label="Imprimir proposta"><i class="ti ti-printer" aria-hidden="true"></i></button> <button class="btn sm del" onclick="propExcluir('+i+')" aria-label="Excluir proposta"><i class="ti ti-trash" aria-hidden="true"></i></button></td></tr>';}).join('')+
-      '</tbody></table></div>':'<div class="vazio">Nenhuma proposta ainda.</div>')+'</section>';
-}
-async function propStatus(i,v){try{await rpc('prumo_proposta_status',{p_token:S.tk,p_id:PROP[i].id,p_status:v});PROP[i].status=v;$('vista').innerHTML=vPropostas();toast('Situação salva.');}catch(e){toast(msgErro(e));}}
-async function propExcluir(i){var p=PROP[i];if(!confirmar('Excluir a proposta '+p.numero+' ('+propNome(p)+')? Isso não pode ser desfeito.'))return;
-  try{await rpc('prumo_proposta_excluir',{p_token:S.tk,p_id:p.id});toast('Proposta excluída.');carregarPropostas();}catch(e){toast(msgErro(e));}}
-
-/* editor (nova ou existente) */
-function propostaForm(i,lead){
-  var p=i!=null?JSON.parse(JSON.stringify(PROP[i])):{hoteis:[{nome:'',aptos:''}],desconto_pct:0,inclui_implantacao:true,inclui_modulo:null,status:'rascunho'};
-  if(lead){p.cliente=lead.nome;p.empresa=lead.empresa;p.email=lead.email;p.fone=lead.fone;}
-  PE={i:i,p:p};
-  var modSel=p.inclui_modulo===true?'sim':p.inclui_modulo===false?'nao':'auto';
-  modal(i!=null?'Proposta '+p.numero:'Nova proposta',
-   (p.origem==='auto'?'<div class="aviso info"><i class="ti ti-robot" aria-hidden="true"></i><div>Gerada automaticamente pelo contato do site em '+dt(p.criada_em)+'.'+(p.obs?' '+esc(p.obs):'')+' Ajuste os hotéis e salve.</div></div>':'')+
-   '<form class="form" id="f-prop">'+
-   campo('p-cli','Contato',p.cliente)+campo('p-emp','Empresa / rede',p.empresa)+
-   campo('p-em','E-mail',p.email,'email')+campo('p-fo','Telefone',p.fone,'tel')+
-   '<div class="full rot" style="margin-top:6px">Hotéis</div>'+
-   '<div class="full" id="p-hs"></div>'+
-   '<div class="full"><button type="button" class="btn sm" onclick="propHotelAdd()"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar hotel</button></div>'+
-   '<div class="campo"><label for="p-desc">Desconto (%)</label><input id="p-desc" type="number" min="0" max="100" step="0.5" value="'+esc(p.desconto_pct||0)+'"></div>'+
-   '<div class="campo"><label for="p-mod">Módulo Rede (Dashboard)</label><select id="p-mod"><option value="auto"'+(modSel==='auto'?' selected':'')+'>Automático (2 hotéis ou mais)</option><option value="sim"'+(modSel==='sim'?' selected':'')+'>Incluir</option><option value="nao"'+(modSel==='nao'?' selected':'')+'>Não incluir</option></select></div>'+
-   '<label class="chk"><input type="checkbox" id="p-impl"'+(p.inclui_implantacao!==false?' checked':'')+'> Cobrar implantação</label>'+
-   '<div class="campo"><label for="p-st">Situação</label><select id="p-st">'+Object.keys(PST).map(function(k){return '<option value="'+k+'"'+(p.status===k?' selected':'')+'>'+PST[k][1]+'</option>';}).join('')+'</select></div>'+
-   campo('p-val','Válida até',p.validade||'','date')+
-   '<div class="campo full"><label for="p-obs">Observações</label><textarea id="p-obs">'+esc(p.obs||'')+'</textarea></div>'+
-   '<div class="full" id="p-calc"><div class="vazio">Calculando...</div></div>'+
-   '<div class="full" id="p-msg"></div>'+
-   '<div class="full barra-acoes"><button type="button" class="btn" onclick="fecharModal()">Cancelar</button>'+(i!=null?'<button type="button" class="btn" onclick="propImprimir('+i+')"><i class="ti ti-printer" aria-hidden="true"></i> Imprimir</button>':'')+'<button class="btn pri" type="submit">Salvar proposta</button></div></form>');
-  propHoteisRender();
-  ['p-desc','p-mod','p-impl'].forEach(function(id){$(id).addEventListener('input',propSimular);$(id).addEventListener('change',propSimular);});
-  $('f-prop').addEventListener('submit',propSalvar);
-  propSimular();
-}
-function propHoteisRender(){
-  var hs=PE.p.hoteis;
-  $('p-hs').innerHTML='<div class="tbl-wrap"><table><thead><tr><th>Hotel</th><th class="n" style="width:130px">Apartamentos</th><th style="width:60px"></th></tr></thead><tbody>'+
-    hs.map(function(h,k){return '<tr><td><input aria-label="Nome do hotel '+(k+1)+'" style="width:100%;height:40px;border:1px solid var(--bd);border-radius:10px;padding:0 10px" value="'+esc(h.nome)+'" oninput="PE.p.hoteis['+k+'].nome=this.value;propSimular()"></td>'+
-      '<td><input aria-label="Apartamentos do hotel '+(k+1)+'" type="number" min="1" step="1" inputmode="numeric" style="width:100%;height:40px;border:1px solid var(--bd);border-radius:10px;padding:0 10px;text-align:right" value="'+esc(h.aptos)+'" oninput="PE.p.hoteis['+k+'].aptos=this.value;propSimular()"></td>'+
-      '<td style="text-align:right">'+(hs.length>1?'<button type="button" class="btn sm del" onclick="propHotelDel('+k+')" aria-label="Retirar hotel '+(k+1)+'"><i class="ti ti-x" aria-hidden="true"></i></button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>';
-}
-function propHotelAdd(){PE.p.hoteis.push({nome:'',aptos:''});propHoteisRender();propSimular();}
-function propHotelDel(k){PE.p.hoteis.splice(k,1);propHoteisRender();propSimular();}
-function propDados(){
-  var m=$('p-mod').value;
-  return {id:PE.i!=null?PE.p.id:'',cliente:$('p-cli').value,empresa:$('p-emp').value,email:$('p-em').value,fone:$('p-fo').value,
-    hoteis:PE.p.hoteis.map(function(h,k){return {nome:String(h.nome||'').trim()||('Hotel '+(k+1)),aptos:Math.max(0,parseInt(h.aptos,10)||0)};}),
-    desconto_pct:$('p-desc').value||0,inclui_implantacao:$('p-impl').checked,inclui_modulo:m==='auto'?null:m==='sim',
-    status:$('p-st').value,validade:$('p-val').value,obs:$('p-obs').value};
-}
-function propSimular(){clearTimeout(_simT);_simT=setTimeout(async function(){
-  var box=$('p-calc');if(!box)return;
-  try{var v=await rpc('prumo_proposta_simular',{p_token:S.tk,d:propDados()});if($('p-calc'))$('p-calc').innerHTML=propResumo(v);}
-  catch(e){if($('p-calc'))$('p-calc').innerHTML='<div class="erro">'+esc(msgErro(e))+'</div>';}
-},300);}
-function propResumo(v){
-  var lin=function(a,b,forte){return '<tr><td'+(forte?' style="font-weight:700"':'')+'>'+a+'</td><td class="n"'+(forte?' style="font-weight:700"':'')+'>'+b+'</td></tr>';};
-  return '<div style="background:var(--s1);border-radius:16px;padding:16px 18px"><div class="rot" style="margin-bottom:8px">Cálculo</div><table><tbody>'+
-    (v.itens||[]).map(function(it){return lin('Licença · '+esc(it.hotel)+' <span class="sync" style="display:inline">('+n(it.aptos)+' aptos, faixa '+esc(it.faixa||'—')+')</span>',brl(it.valor));}).join('')+
-    (v.modulo?lin('Módulo Rede (Dashboard da rede)',brl(v.modulo)):'')+
-    (v.implantacao?lin('Implantação ('+n(v.hoteis)+(v.hoteis>1?' hotéis':' hotel')+')',brl(v.implantacao)):'')+
-    (v.desconto?lin('Desconto de '+String(v.desconto_pct).replace('.',',')+'%','− '+brl(v.desconto)):'')+
-    lin('Total (pagamento único)',brl(v.total),true)+
-    lin('Plano de cuidado ('+v.cuidado_pct+'% ao ano das licenças)',brl(v.cuidado_anual)+' /ano · '+brl(v.cuidado_mensal)+' /mês')+
-    lin('Primeiro ano',brl(v.primeiro_ano),true)+
-    lin('Infraestrutura (paga pelo cliente)',v.infra_mensal?brl(v.infra_mensal)+' /mês':'R$ 0 no plano gratuito')+
-    lin('Hora técnica extra',brl(v.hora))+
-    '</tbody></table></div>';
-}
-async function propSalvar(ev){ev.preventDefault();var bt=ev.target.querySelector('.btn.pri');bt.disabled=true;
-  try{var r=await rpc('prumo_proposta_salvar',{p_token:S.tk,d:propDados()});fecharModal();toast('Proposta salva.');await carregarPropostas();}
-  catch(e){$('p-msg').innerHTML='<div class="erro">'+esc(msgErro(e))+'</div>';bt.disabled=false;}}
-
-/* documento para imprimir / salvar em PDF */
-function propImprimir(i){
-  var p=PROP[i],v=p.valores||{},w=window.open('','_blank');
-  if(!w){toast('Libere pop-ups para imprimir.');return;}
-  var lin=function(a,b,c){return '<tr'+(c?' class="'+c+'"':'')+'><td>'+a+'</td><td class="n">'+b+'</td></tr>';};
-  w.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Proposta '+esc(p.numero)+' - '+esc(propNome(p))+'</title>'+
-   '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">'+
-   '<style>@page{size:A4;margin:18mm}body{font-family:Inter,Arial,sans-serif;color:#0E1116;font-size:12pt;line-height:1.45;margin:0}h1,h2,.m{font-family:"Space Grotesk",Arial,sans-serif;letter-spacing:-.02em}'+
-   '.cab{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #1FCB86;padding-bottom:14px;margin-bottom:22px}.m{font-size:28pt}.m span{color:#1FCB86}'+
-   'h1{font-size:20pt;margin:0 0 4px}h2{font-size:13pt;margin:24px 0 8px}.mut{color:#4A5568;font-size:10.5pt}table{width:100%;border-collapse:collapse}td{padding:8px 0;border-bottom:1px solid #E2E8F0;vertical-align:top}'+
-   '.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.tot td{font-weight:700;border-top:2px solid #0E1116;border-bottom:0;font-size:13pt}.sub td{color:#4A5568}ul{padding-left:18px;margin:6px 0}li{margin:3px 0}'+
-   '.rod{margin-top:32px;padding-top:12px;border-top:1px solid #E2E8F0;font-size:9.5pt;color:#4A5568}</style></head><body>'+
-   '<div class="cab"><div class="m">prumo<span>.</span></div><div class="mut" style="text-align:right">Proposta <b>'+esc(p.numero)+'</b><br>Emitida em '+dia(p.atualizada_em||p.criada_em)+(p.validade?'<br>Válida até '+dia(p.validade):'')+'</div></div>'+
-   '<h1>Sistema de manutenção Prumo</h1><div class="mut">Para <b>'+esc(propNome(p))+'</b>'+(p.empresa&&p.cliente?' · aos cuidados de '+esc(p.cliente):'')+'</div>'+
-   '<h2>Investimento</h2><table>'+
-   (v.itens||[]).map(function(it){return lin('Licença de uso · '+esc(it.hotel)+'<div class="mut">'+n(it.aptos)+' apartamentos · faixa '+esc(it.faixa||'')+'</div>',brl(it.valor));}).join('')+
-   (v.modulo?lin('Módulo Rede<div class="mut">Dashboard único com todos os hotéis da rede</div>',brl(v.modulo)):'')+
-   (v.implantacao?lin('Implantação<div class="mut">Configuração, cadastro de apartamentos e áreas, treinamento da equipe</div>',brl(v.implantacao)):'')+
-   (v.desconto?lin('Desconto ('+String(v.desconto_pct).replace('.',',')+'%)','− '+brl(v.desconto),'sub'):'')+
-   lin('Total',brl(v.total),'tot')+'</table>'+
-   '<h2>Depois da implantação</h2><table>'+
-   lin('Plano de cuidado<div class="mut">Atualizações, correções, suporte e cópias de segurança · '+v.cuidado_pct+'% ao ano do valor das licenças</div>',brl(v.cuidado_anual)+' /ano<div class="mut">ou '+brl(v.cuidado_mensal)+' /mês</div>')+
-   lin('Horas técnicas extras<div class="mut">Melhorias e ajustes sob demanda</div>',brl(v.hora)+' /hora')+
-   lin('Infraestrutura<div class="mut">'+esc(v.infra_texto||'')+'</div>',v.infra_mensal?brl(v.infra_mensal)+' /mês':'R$ 0')+'</table>'+
-   '<h2>Inclui</h2><ul><li>Site de cada hotel e aplicativo de campo para a equipe, com fotos e alertas no celular</li><li>Chamados, preventivas, checklists, controle de gastos e relatórios em PDF</li>'+(v.modulo?'<li>Dashboard da rede com ranking, gráficos e relatório consolidado</li>':'')+'<li>Licença de uso por hotel, nos termos do contrato</li></ul>'+
-   (p.obs&&p.origem!=='auto'?'<h2>Observações</h2><div>'+esc(p.obs).replace(/\n/g,'<br>')+'</div>':'')+
-   '<div class="rod">Valores em reais. Condições de pagamento e prazos conforme contrato. Proposta sujeita a confirmação após a validade.</div>'+
-   '<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>');
-  w.document.close();
-}
-
-/* tabela de precos */
-function precosForm(){
-  var c=JSON.parse(JSON.stringify(PRECOS||{faixas:[]}));PE={c:c};
-  modal('Tabela de preços','<div class="aviso info"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Vale para as propostas novas e para as que você abrir e salvar de novo. As já salvas mantêm o valor calculado.</div></div>'+
-   '<form class="form" id="f-prec"><div class="full rot">Licença por hotel (pelo número de apartamentos)</div><div class="full" id="pr-fx"></div>'+
-   '<div class="full"><button type="button" class="btn sm" onclick="PE.c.faixas.splice(PE.c.faixas.length-1,0,{ate:\'\',valor:\'\'});precosFx()"><i class="ti ti-plus" aria-hidden="true"></i> Adicionar faixa</button></div>'+
-   campo('pr-mod','Módulo Rede (R$)',c.modulo_rede,'number',{attrs:'min="0" step="1"'})+campo('pr-modmin','Módulo Rede a partir de (hotéis)',c.modulo_rede_min_hoteis,'number',{attrs:'min="1" step="1"'})+
-   campo('pr-ib','Implantação base (R$)',c.implantacao_base,'number',{attrs:'min="0" step="1"'})+campo('pr-ih','Implantação por hotel (R$)',c.implantacao_hotel,'number',{attrs:'min="0" step="1"'})+
-   campo('pr-cui','Plano de cuidado (% ao ano)',c.cuidado_pct,'number',{attrs:'min="0" max="100" step="0.5"'})+campo('pr-hora','Hora técnica (R$)',c.hora,'number',{attrs:'min="0" step="1"'})+
-   campo('pr-val','Validade da proposta (dias)',c.validade_dias,'number',{attrs:'min="1" step="1"'})+campo('pr-apt','Aptos por hotel quando o contato não informa',c.aptos_padrao,'number',{attrs:'min="1" step="1"'})+
-   campo('pr-inf','Infraestrutura estimada (R$/mês)',c.infra_mensal,'number',{attrs:'min="0" step="1"',dica:'Paga pelo cliente. 0 = plano gratuito.'})+
-   '<div class="campo full"><label for="pr-inft">Texto sobre a infraestrutura</label><textarea id="pr-inft">'+esc(c.infra_texto||'')+'</textarea></div>'+
-   '<div class="full" id="pr-msg"></div><div class="full barra-acoes"><button type="button" class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" type="submit">Salvar tabela</button></div></form>');
-  precosFx();
-  $('f-prec').addEventListener('submit',precosSalvar);
-}
-function precosFx(){var F=PE.c.faixas;
-  $('pr-fx').innerHTML='<div class="tbl-wrap"><table><thead><tr><th>Até quantos aptos</th><th class="n">Valor da licença (R$)</th><th></th></tr></thead><tbody>'+F.map(function(f,k){var ult=k===F.length-1;
-    return '<tr><td>'+(ult?'<span class="sync">Acima da faixa anterior</span>':'<input aria-label="Limite da faixa '+(k+1)+'" type="number" min="1" step="1" style="width:140px;height:40px;border:1px solid var(--bd);border-radius:10px;padding:0 10px" value="'+esc(f.ate)+'" oninput="PE.c.faixas['+k+'].ate=this.value">')+'</td>'+
-      '<td class="n"><input aria-label="Valor da faixa '+(k+1)+'" type="number" min="0" step="1" style="width:160px;height:40px;border:1px solid var(--bd);border-radius:10px;padding:0 10px;text-align:right" value="'+esc(f.valor)+'" oninput="PE.c.faixas['+k+'].valor=this.value"></td>'+
-      '<td style="text-align:right">'+(!ult&&F.length>2?'<button type="button" class="btn sm del" onclick="PE.c.faixas.splice('+k+',1);precosFx()" aria-label="Retirar faixa"><i class="ti ti-x" aria-hidden="true"></i></button>':'')+'</td></tr>';}).join('')+'</tbody></table></div>';}
-async function precosSalvar(ev){ev.preventDefault();
-  var F=PE.c.faixas.map(function(f,k,a){return {ate:k===a.length-1?null:parseInt(f.ate,10),valor:Number(f.valor)};});
-  for(var k=0;k<F.length-1;k++){if(!(F[k].ate>0)||(k>0&&F[k].ate<=F[k-1].ate)){$('pr-msg').innerHTML='<div class="erro">Os limites das faixas precisam ser números crescentes.</div>';return;}}
-  if(F.some(function(f){return !(f.valor>=0);})){$('pr-msg').innerHTML='<div class="erro">Preencha o valor de todas as faixas.</div>';return;}
-  var g=function(id){return $(id).value;};
-  try{PRECOS=await rpc('prumo_precos_salvar',{p_token:S.tk,d:{faixas:F,modulo_rede:g('pr-mod'),modulo_rede_min_hoteis:g('pr-modmin'),implantacao_base:g('pr-ib'),implantacao_hotel:g('pr-ih'),cuidado_pct:g('pr-cui'),hora:g('pr-hora'),validade_dias:g('pr-val'),aptos_padrao:g('pr-apt'),infra_mensal:g('pr-inf'),infra_texto:g('pr-inft')}});
-    fecharModal();toast('Tabela de preços salva.');}
-  catch(e){$('pr-msg').innerHTML='<div class="erro">'+esc(msgErro(e))+'</div>';}}
-
 /* ---------- modal ---------- */
-function modal(t,html){fecharModal();var f=document.createElement('div');f.className='fundo';f.id='fundo';
+function modal(t,html){var v=$('fundo');if(v)v.remove();var f=document.createElement('div');f.className='fundo';f.id='fundo';
   f.innerHTML='<div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-t"><button class="x" onclick="fecharModal()" aria-label="Fechar"><i class="ti ti-x" aria-hidden="true"></i></button><h2 id="m-t">'+esc(t)+'</h2><div id="m-c">'+html+'</div></div>';
   f.addEventListener('mousedown',function(e){if(e.target===f)fecharModal();});document.body.appendChild(f);}
-function fecharModal(){var f=$('fundo');if(f)f.remove();}
+function fecharModal(){if(S.trava)return;var f=$('fundo');if(f)f.remove();}
 
 /* ---------- redes ---------- */
 function campo(id,rot,val,tipo,extra){return '<div class="campo'+(extra&&extra.full?' full':'')+'"><label for="'+id+'">'+esc(rot)+'</label><input id="'+id+'" type="'+(tipo||'text')+'" value="'+esc(val)+'"'+(extra&&extra.attrs?' '+extra.attrs:'')+'>'+(extra&&extra.dica?'<div class="dica">'+esc(extra.dica)+'</div>':'')+'</div>';}
-function redeForm(i){
-  var r=i!=null?S.d.redes[i]:{};var novo=i==null;
-  var st=['teste','ativa','suspensa','encerrada'].map(function(s){return '<option value="'+s+'"'+((r.status||'teste')===s?' selected':'')+'>'+{teste:'Em teste',ativa:'Ativa',suspensa:'Suspensa',encerrada:'Encerrada'}[s]+'</option>';}).join('');
-  modal(novo?'Nova rede':'Editar rede',
-   '<form class="form" id="f-rede">'+
-   campo('r-nome','Nome da rede',r.nome,'text',{attrs:'required minlength="3"'})+
-   campo('r-slug','Identificador',r.slug,'text',{attrs:(novo?'':'disabled ')+'pattern="[a-z0-9][a-z0-9-]{1,39}" required',dica:'Minúsculas e hífen. Não muda depois.'})+
-   campo('r-pub','Nome no site',r.nome_publico,'text',{dica:'Como aparece nos cases, se autorizado.'})+
-   campo('r-cid','Cidade',r.cidade)+
-   campo('r-cn','Contato',r.contato_nome)+campo('r-ce','E-mail do contato',r.contato_email,'email')+
-   campo('r-cf','Telefone',r.contato_fone,'tel')+
-   '<div class="campo"><label for="r-st">Situação</label><select id="r-st">'+st+'</select></div>'+
-   campo('r-pl','Plano',r.plano||'licenca')+campo('r-val','Valor da licença (R$)',r.valor_licenca,'number',{attrs:'min="0" step="0.01"'})+
-   campo('r-lim','Hotéis contratados',r.limite_hoteis,'number',{attrs:'min="0" step="1"',dica:'Deixe vazio para sem limite.'})+
-   campo('r-cui','Plano de cuidado até',r.cuidado_ate,'date')+
-   '<div class="full rot" style="margin-top:8px">Sistema da rede</div>'+
-   campo('r-url','URL do Supabase da rede',r.supabase_url,'url',{full:true,dica:'Ex.: https://xxxx.supabase.co'})+
-   campo('r-key','Chave pública (anon) da rede','','text',{full:true,dica:novo?'A chave pública do projeto Supabase da rede.':'Deixe vazio para manter a atual.'})+
-   campo('r-sis','Endereço do sistema',r.sistema_url,'url')+campo('r-dash','Endereço do Dashboard',r.dashboard_url,'url')+
-   '<div class="campo full"><label for="r-obs">Observações</label><textarea id="r-obs">'+esc(r.obs||'')+'</textarea></div>'+
-   '<label class="chk full"><input type="checkbox" id="r-site"'+(r.mostrar_no_site?' checked':'')+'> Mostrar como case no site (só com autorização da rede)</label>'+
-   '<div class="full" id="r-msg"></div>'+
-   '<div class="full barra-acoes"><button type="button" class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" type="submit">Salvar</button></div></form>');
-  if(novo)$('r-nome').addEventListener('input',function(){$('r-slug').value=$('r-nome').value.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);});
-  $('f-rede').addEventListener('submit',async function(ev){ev.preventDefault();
-    var d={id:r.id||'',nome:$('r-nome').value,slug:$('r-slug').value,nome_publico:$('r-pub').value,cidade:$('r-cid').value,contato_nome:$('r-cn').value,contato_email:$('r-ce').value,contato_fone:$('r-cf').value,status:$('r-st').value,plano:$('r-pl').value,valor_licenca:$('r-val').value,limite_hoteis:$('r-lim').value,cuidado_ate:$('r-cui').value,supabase_url:$('r-url').value,anon_key:$('r-key').value,sistema_url:$('r-sis').value,dashboard_url:$('r-dash').value,obs:$('r-obs').value,mostrar_no_site:$('r-site').checked};
-    try{var res=await rpc('prumo_rede_salvar',{p_token:S.tk,d:d});await carregar();render();
-      if(novo){var idx=S.d.redes.findIndex(function(x){return x.id===res.id;});conectorInfo(idx,true);}else{fecharModal();toast('Rede salva.');}}
-    catch(e){$('r-msg').innerHTML='<div class="erro">'+esc(msgErro(e))+'</div>';}});
-}
 function conectorInfo(i,novo){
   var r=S.d.redes[i];var sql=CONECTOR_SQL.replace('__HASH__',r.conector_hash||'');
   modal('Conector · '+r.nome,(novo?'<div class="okmsg">Rede criada.</div>':'')+
@@ -533,28 +313,10 @@ function hoteis(i,msg){HR=i;var r=S.d.redes[i],H=r.hoteis||[];
   modal('Hotéis · '+r.nome,(msg?'<div class="okmsg">'+esc(msg)+'</div>':'')+limite+
    '<div class="tbl-wrap"><table><thead><tr><th>Hotel</th><th class="n">Aptos</th><th class="n">Áreas</th><th class="n">Usuários</th><th class="n">Abertos</th><th>Situação</th><th></th></tr></thead><tbody>'+
    (viv.length?viv.map(function(h){var k=H.indexOf(h);return '<tr><td><b>'+esc(h.nome)+'</b><div class="sync">'+esc(h.slug)+'</div></td><td class="n">'+n(h.aptos)+'</td><td class="n">'+n(h.areas)+'</td><td class="n">'+n(h.usuarios)+'</td><td class="n">'+n(h.abertos)+'</td><td>'+(h.ativo?'<span class="pill ok">Ativo</span>':'<span class="pill off">Desativado</span>')+'</td>'+
-     '<td style="text-align:right;white-space:nowrap"><button class="btn sm" onclick="hotelForm('+k+')">Editar</button> <button class="btn sm del" onclick="hotelLixeira('+k+')" aria-label="Retirar '+esc(h.nome)+'"><i class="ti ti-trash" aria-hidden="true"></i> Retirar</button></td></tr>';}).join(''):'<tr><td colspan="7" class="vazio">Nenhum hotel lido ainda. Clique em Atualizar na rede.</td></tr>')+
+     '<td style="text-align:right;white-space:nowrap"><button class="btn sm" onclick="hotelForm('+k+')">Editar</button> <button class="btn sm del" onclick="hotelLixeira('+k+')" aria-label="Retirar '+esc(h.nome)+'"><i class="ti ti-trash" aria-hidden="true"></i> Retirar</button></td></tr>';}).join(''):'<tr><td colspan="7" class="vazio">Nenhum hotel lido ainda. Clique em Atualizar.</td></tr>')+
    '</tbody></table></div>'+
    (lix.length?'<div class="rot" style="margin:20px 0 8px">Lixeira ('+lix.length+')</div><div class="tbl-wrap"><table><tbody>'+lix.map(function(h){var k=H.indexOf(h);return '<tr><td><b>'+esc(h.nome)+'</b><div class="sync">'+esc(h.slug)+' · nenhum dado apagado</div></td><td style="text-align:right;white-space:nowrap"><button class="btn sm" onclick="hotelRestaurar('+k+')"><i class="ti ti-arrow-back-up" aria-hidden="true"></i> Restaurar</button> <button class="btn sm del" onclick="hotelExcluir('+k+')">Excluir de vez</button></td></tr>';}).join('')+'</tbody></table></div>':'')+
    '<div class="barra-acoes"><button class="btn" onclick="atualizarRede('+i+',this).then(function(){hoteis('+i+')})"><i class="ti ti-refresh" aria-hidden="true"></i> Atualizar</button><button class="btn pri" onclick="hotelForm(-1)"><i class="ti ti-building-plus" aria-hidden="true"></i> Adicionar hotel</button></div>');
-}
-function hotelForm(k){var r=S.d.redes[HR],h=k>=0?r.hoteis[k]:null;
-  modal(h?'Editar hotel':'Adicionar hotel · '+r.nome,'<form class="form" id="f-hot">'+
-   campo('h-nome','Nome do hotel',h?h.nome:'','text',{attrs:'required minlength="4"'})+
-   campo('h-slug','Identificador',h?h.slug:'','text',{attrs:(h?'disabled ':'')+'pattern="[a-z0-9][a-z0-9-]{1,39}" required',dica:'Vira o endereço do site do hotel. Não muda depois.'})+
-   (h?'<label class="chk full"><input type="checkbox" id="h-at"'+(h.ativo?' checked':'')+'> Hotel ativo</label>':
-     campo('h-adm','Senha do usuário ADM do hotel','','password',{attrs:'minlength="8" required autocomplete="new-password"',dica:'O gerente entra com usuário ADM e essa senha. Mínimo 8 caracteres.'})+
-     '<div class="aviso info full"><i class="ti ti-info-circle" aria-hidden="true"></i><div>O hotel entra na hora no menu e no Dashboard da rede, com o sistema limpo. Endereço do site: <b>index.html?hotel=identificador</b>.</div></div>')+
-   '<div class="full" id="h-msg"></div><div class="full barra-acoes"><button type="button" class="btn" onclick="hoteis(HR)">Voltar</button><button class="btn pri" type="submit">'+(h?'Salvar':'Adicionar hotel')+'</button></div></form>');
-  if(!h)$('h-nome').addEventListener('input',function(){$('h-slug').value=$('h-nome').value.replace(/^\s*laghetto\s+/i,'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,40);});
-  $('f-hot').addEventListener('submit',async function(ev){ev.preventDefault();var bt=ev.target.querySelector('.btn.pri');bt.disabled=true;
-    var nome=$('h-nome').value.trim(),slug=h?h.slug:$('h-slug').value.trim();
-    try{
-      if(!h&&r.limite_hoteis){var at=(r.hoteis||[]).filter(function(x){return x.ativo&&!x.lixeira;}).length;if(at>=r.limite_hoteis&&!confirmar('A licença desta rede cobre '+r.limite_hoteis+' hotéis e já há '+at+' em uso. Adicionar mesmo assim?')){bt.disabled=false;return;}}
-      await redeRpc(r,'prumo_hotel_salvar',{h_slug:slug,h_nome:nome,h_ativo:h?$('h-at').checked:true,h_novo:!h,p_adm_senha:h?null:$('h-adm').value});
-      await rpc('prumo_registrar',{p_token:S.tk,p_rede:r.id,p_acao:h?'hotel_editado':'hotel_adicionado',p_det:{hotel:nome,slug:slug}});
-      await atualizarRedeCore(HR);render();hoteis(HR,h?'Hotel salvo.':nome+' adicionado.');}
-    catch(e){$('h-msg').innerHTML='<div class="erro">'+esc(msgErro(e))+'</div>';bt.disabled=false;}});
 }
 function hotelLixeira(k){var r=S.d.redes[HR],h=r.hoteis[k];
   modal('Retirar hotel','<div class="aviso"><i class="ti ti-alert-triangle" aria-hidden="true"></i><div><b>'+esc(h.nome)+'</b> vai para a lixeira: sai do menu e do Dashboard e o site dele para de abrir para a equipe. Nenhum dado é apagado e uma cópia de segurança fica no banco da rede. Dá para restaurar a qualquer momento.</div></div>'+
@@ -583,11 +345,13 @@ async function hotelExcluirOk(k){var r=S.d.redes[HR],h=r.hoteis[k],b=$('ex-b');b
   catch(e){$('ex-msg').innerHTML='<div class="erro">'+esc(msgErro(e))+'</div>';b.disabled=false;}}
 
 document.addEventListener('keydown',function(e){if(e.key==='Escape')fecharModal();});
-iniciar();
 </script>
-<script src="monitor.js"></script>
-<script src="implantar.js"></script>
-<script src="contratos.js"></script>
-<script src="demo.js"></script>
+<script src="monitor.js?v=20270101"></script>
+<script src="implantar.js?v=20270101"></script>
+<script src="contratos.js?v=20270101"></script>
+<script src="demo.js?v=20270101"></script>
+<script src="vendas.js?v=20270101"></script>
+<script src="clientes.js?v=20270101"></script>
+<script>iniciar();</script>
 </body>
 </html>
