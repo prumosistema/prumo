@@ -67,14 +67,14 @@
   async function carregarMonitor(){ await recarregar(); }
 
   function vMonitor(){
-    var topo = '<div class="topo"><div><h1>Monitoramento</h1><p>A central lê a estrutura do banco de cada rede a cada 6 horas e avisa se alguém alterou o sistema ou desfez o vínculo.</p></div>' +
+    var topo = '<div class="topo"><div><h1>Monitoramento</h1><p>A central testa cada sistema a cada 10 minutos. A cada 6 horas, confere se alguém alterou o banco ou desfez o vínculo.</p></div>' +
       '<button class="btn pri" onclick="monAgora(this)"><i class="ti ti-refresh" aria-hidden="true"></i> Verificar agora</button></div>';
     if (!MON) return topo + '<section class="painel"><div class="vazio">Carregando...</div></section>';
     var A = MON.alertas || [], R = MON.redes || [];
     var alertas = '<section class="painel"><h2>Alertas abertos</h2>' + (A.length ? A.map(function(a){
         var cls = a.nivel === 'alto' ? 'bad' : (a.nivel === 'medio' ? 'warn' : 'off');
         return '<div class="aviso" style="display:flex;gap:12px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;margin-top:10px">' +
-          '<div><span class="pill ' + cls + '">' + esc(a.nivel) + '</span> <b>' + esc(a.titulo) + '</b><div style="font-size:13px;color:var(--mut);margin-top:4px">Desde ' + dt(a.em) + '</div></div>' +
+          '<div><span class="pill ' + cls + '">' + esc(a.nivel) + '</span> <b>' + esc(a.titulo) + '</b><div style="font-size:13px;color:var(--mut);margin-top:4px">' + (a.detalhe && a.detalhe.texto ? esc(a.detalhe.texto.replace(/\.?$/, '. ')) : '') + 'Desde ' + dt(a.em) + '</div></div>' +
           '<button class="btn sm" onclick="monResolver(' + a.id + ')"><i class="ti ti-check" aria-hidden="true"></i> Marcar resolvido</button></div>';
       }).join('') : '<div class="vazio">Nenhum alerta aberto.</div>') + '</section>';
 
@@ -105,7 +105,7 @@
         SUP.map(function(s){ return '<tr><td>' + dt(s.em) + '</td><td>' + esc(s.rede) + '</td><td>' + esc(s.tipo === 'portal' ? 'Prumo Controle' : s.hotel) + '</td><td class="n">' + esc(s.horas) + '</td><td>' + esc(s.motivo) + (s.http && s.http !== 200 ? ' <span class="pill bad">falhou</span>' : '') + '</td></tr>'; }).join('') +
         '</tbody></table></div>' : '<div class="vazio">Nenhum acesso de suporte ainda.</div>') +
       '<p style="font-size:13px;color:var(--mut);margin-top:10px">Cada entrada fica registrada aqui e também no banco do hotel.</p></section>';
-    return topo + alertas + cards + hist;
+    return topo + alertas + vgBloco() + cards + hist;
   }
 
   function cfBloco(){
@@ -142,8 +142,8 @@
   window.monAgora = async function(b){
     if (b) b.disabled = true;
     try {
-      await rpc('prumo_monitor_agora', { p_token: S.tk });
-      toast('Verificando os bancos. O resultado aparece em alguns segundos.');
+      await rpc('prumo_monitor_agora', { p_token: S.tk }); await rpc('prumo_vigia_agora', { p_token: S.tk });
+      toast('Testando os sistemas e os bancos. O resultado aparece em alguns segundos.');
       await new Promise(function(r){ setTimeout(r, 7000); });
       await rpc('prumo_monitor_coletar', { p_token: S.tk });
       await carregarMonitor();
