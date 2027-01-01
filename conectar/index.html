@@ -55,13 +55,18 @@ footer{color:#4A5568;font-size:14px;text-align:center}
 (function(){
   var URL0 = 'https://aeviragcoynacgclgzzi.supabase.co', KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFldmlyYWdjb3luYWNnY2xnenppIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5NTI3MzQsImV4cCI6MjExMTUyODczNH0.gdeiNdvkGFdOIbsFHfyAjFOak16AtdpVaNoi1FZdYJE';
   var $ = function(i){ return document.getElementById(i); }, esc = function(t){ return String(t == null ? '' : t).replace(/[&<>"']/g, function(c){ return '&#' + c.charCodeAt(0) + ';'; }); };
-  var h = location.hash.slice(1).split('!'), C = h[0], volta = h[1] || '', D = null, tela = '', T = null, falhas = 0;
-  if (volta) history.replaceState(null, '', '#' + C);
+  var Q = new URLSearchParams(location.search), C = location.hash.slice(1), volta = '', D = null, tela = '', T = null, falhas = 0;
   window.addEventListener('hashchange', function(){ location.reload(); });
   async function rpc(f, a){
     var r = await fetch(URL0 + '/rest/v1/rpc/' + f, { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(a) });
     if (!r.ok) throw new Error('http ' + r.status); return r.json();
   }
+  async function prog(b){
+    return (await fetch(URL0 + '/functions/v1/prumo-conectar', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(b) })).json();
+  }
+  // lembra neste navegador qual autorizacao foi pedida: a volta do Supabase so vale para quem comecou aqui
+  function lembra(v){ try { if (v) localStorage.setItem('prumo_cx', JSON.stringify(v)); else localStorage.removeItem('prumo_cx'); } catch (e) {} }
+  function lembrado(){ try { return JSON.parse(localStorage.getItem('prumo_cx') || 'null'); } catch (e) { return undefined; } }
   function pinta(t, x){ if (t === tela) return false; tela = t; $('m').innerHTML = x; return true; }
   function fim(t, x){ $('tit').textContent = t; pinta('fim', '<section><p>' + x + '</p></section>'); }
   var ET = [['Conta conectada', ['autorizada', 'organizacao', 'projetos']], ['Banco de dados criado em São Paulo', ['criando', 'subindo']], ['Sistema instalado', ['instalando']], ['Senha de cada hotel', ['senhas']], ['Endereço e códigos prontos', ['publicando', 'lendo']]];
@@ -72,9 +77,30 @@ footer{color:#4A5568;font-size:14px;text-align:center}
   function conectar(msg){
     $('sub').textContent = 'Leva uns 5 minutos. Os dados ficam em uma conta de vocês.';
     pinta('conectar' + msg, (msg ? '<section class="erro">' + msg + '</section>' : '') +
-      '<section><h2>1. Tenha uma conta no Supabase</h2><p class="mut">É o serviço que guarda o banco de dados do hotel. O plano gratuito atende. Dá para criar com a conta do GitHub ou com um e-mail da empresa.</p><div class="lin"><a class="btn" href="https://supabase.com/dashboard/sign-up" target="_blank" rel="noopener">Criar conta gratuita</a></div><p class="mut">Já tem conta? Vá direto ao passo 2.</p></section>' +
-      '<section><h2>2. Conecte ao Prumo</h2><p class="mut">O Supabase vai perguntar qual organização usar. Escolha uma só para o Prumo, sem outros sistemas da empresa. Depois é só autorizar: o banco e o sistema são instalados sozinhos.</p><div class="lin"><a class="btn pri" id="ir" href="' + URL0 + '/functions/v1/prumo-conectar?ir=' + C + '">Conectar Supabase</a></div>' +
+      '<section><h2>1. Tenha uma conta no Supabase</h2><p class="mut">É o serviço que guarda os dados do hotel. O plano gratuito atende.</p><div class="lin"><a class="btn" href="https://supabase.com/dashboard/sign-up" target="_blank" rel="noopener">Criar conta gratuita</a></div><ol class="mut" style="margin-bottom:0;padding-left:20px"><li>Use um e-mail da empresa e confirme a conta pelo e-mail que chegar.</li><li>O Supabase pede uma organização: coloque o nome do hotel e escolha o plano <b>Free</b>.</li><li>Se ele pedir para criar um projeto, pare aí e volte para esta página.</li></ol><p class="mut">Já tem conta? Vá direto ao passo 2.</p></section>' +
+      '<section><h2>2. Conecte ao Prumo</h2><p class="mut">O Supabase vai perguntar qual organização usar. Escolha uma só para o Prumo, sem outros sistemas da empresa. Depois é só autorizar: o banco e o sistema são instalados sozinhos.</p><div id="msg"></div><div class="lin"><button class="btn pri" id="ir">Conectar Supabase</button></div>' +
       '<details><summary>O que essa autorização permite</summary><ul><li>Criar o banco do Prumo, instalar e atualizar o sistema nele.</li><li>Ler os endereços e as chaves dos projetos dessa organização. Por isso, use uma organização só para o Prumo.</li><li>Você pode retirar a autorização quando quiser, no painel do Supabase, em OAuth Apps. O sistema continua funcionando.</li></ul></details></section>');
+    $('ir').onclick = async function(){
+      var b = this; b.disabled = true; b.textContent = 'Abrindo o Supabase...'; $('msg').innerHTML = '';
+      try {
+        var r = await prog({ acao: 'ir', c: C });
+        if (r.url) { lembra({ s: r.state, c: C }); location.href = r.url; return; }
+        if (!r.seguir && !r.invalido) throw new Error(r.erro || '');
+        olhar();
+      } catch (e) { $('msg').innerHTML = '<div class="erro">Não deu para abrir o Supabase agora. Confira a internet e tente de novo.</div>'; b.disabled = false; b.textContent = 'Conectar Supabase'; }
+    };
+  }
+  async function voltou(){
+    var st = Q.get('state') || '', code = Q.get('code') || '', g = lembrado();
+    if (g && g.c) C = g.c;
+    history.replaceState(null, '', location.pathname + (C ? '#' + C : '')); lembra(null);
+    if (g !== undefined && (!g || g.s !== st)) return fim('Abra de novo o link da Prumo', 'Esta autorização não começou neste navegador. Abra o link que a Prumo enviou e clique em Conectar Supabase.');
+    $('sub').textContent = 'Conectando a sua conta.'; pinta('volta', '<section><p class="mut">Só um instante...</p></section>');
+    var r; try { r = await prog({ acao: 'voltar', state: st, code: code }); } catch (e) { r = { motivo: 'falhou' }; }
+    if (r.codigo) { C = r.codigo; history.replaceState(null, '', location.pathname + '#' + C); }
+    volta = r.ok ? '' : r.motivo || 'falhou';
+    if (!C) return fim('O tempo acabou', 'Abra de novo o link que a Prumo enviou e clique em Conectar Supabase.');
+    olhar();
   }
   function senhas(){
     $('sub').textContent = 'O sistema está instalado. Falta só a senha de cada hotel.';
@@ -89,7 +115,7 @@ footer{color:#4A5568;font-size:14px;text-align:center}
       if (ruim) { $('msg').innerHTML = '<div class="erro">' + esc(ruim) + '</div>'; return; }
       b.disabled = true; b.textContent = 'Concluindo...'; $('msg').innerHTML = '';
       try {
-        var r = await (await fetch(URL0 + '/functions/v1/prumo-conectar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ acao: 'senhas', c: C, senhas: S }) })).json();
+        var r = await prog({ acao: 'senhas', c: C, senhas: S });
         if (!r.ok) throw new Error(r.erro || 'Não deu certo. Tente de novo.');
         if ((r.avisos || []).length) alerta = r.avisos.join(' ');
         olhar();
@@ -99,7 +125,7 @@ footer{color:#4A5568;font-size:14px;text-align:center}
   var alerta = '';
   function mostra(){
     $('tit').textContent = D.nome; var s = D.status;
-    if (s === 'aguardando') return conectar(volta === 'negado' ? 'A autorização foi cancelada no Supabase. Quando quiser, clique em Conectar Supabase de novo.' : volta === 'falhou' ? 'O Supabase não concluiu a autorização. Tente conectar de novo.' : '');
+    if (s === 'aguardando') return conectar(volta === 'negado' ? 'A autorização foi cancelada no Supabase. Quando quiser, clique em Conectar Supabase de novo.' : volta === 'vencido' ? 'A autorização demorou mais de 20 minutos. Clique em Conectar Supabase de novo.' : volta ? 'O Supabase não concluiu a autorização. Tente conectar de novo.' : '');
     if (s === 'senhas') return senhas();
     if (s === 'pronto') {
       $('sub').textContent = 'O sistema está no ar.';
@@ -127,8 +153,7 @@ footer{color:#4A5568;font-size:14px;text-align:center}
       if (['aguardando', 'senhas', 'pronto', 'erro'].indexOf(d.status) < 0) T = setTimeout(olhar, 3000);
     } catch (e) { if (++falhas > 4 && !D) fim('Não deu para abrir agora', 'Confira a internet e atualize a página.'); else T = setTimeout(olhar, 4000); }
   }
-  if (C === 'vencido') return fim('O tempo acabou', 'A autorização demorou mais de 20 minutos. Abra de novo o link que a Prumo enviou e conecte outra vez.');
-  if (C === 'falhou') return fim('Algo falhou aqui', 'Abra de novo o link que a Prumo enviou. Se repetir, fale com a gente.');
+  if (Q.has('state') || Q.has('error')) return voltou();
   if (!/^[0-9a-f]{32}$/.test(C)) return fim('Este link não vale mais', 'Confira se o endereço está completo ou peça um novo para a Prumo.');
   olhar();
 })();
