@@ -42,6 +42,8 @@
   function proximo(r){
     if (proprio(r) || r.status === 'encerrada' || r.status === 'suspensa') return null;
     var P = pendentesAuto(r), semDoc = r.slug !== DEMO && !docs(r).length;
+    var cx = CX(r.id);
+    if (cx && !instalado(r)) return { g: cx.status === 'aguardando' || cx.status === 'senhas' ? 2 : 1, t: (CXS[cx.status] || ['Instalando pelo link do cliente'])[0], b: cx.status === 'vencida' ? 'Gerar outro' : 'Ver o link', f: "cxGerar('" + r.id + "')" };
     if (semDoc && !r.supabase_url) return { t: 'Falta o contrato', b: 'Fazer contrato', f: "fxContrato('" + r.id + "')" };
     if (P.length) return { t: P.length === 1 ? 'Falta: ' + P[0].t.toLowerCase() : 'Faltam ' + P.length + ' passos para entrar no ar', b: instalado(r) ? 'Concluir' : 'Colocar no ar', f: "fxAr('" + r.id + "')" };
     if (semDoc) return { t: 'No ar sem contrato', b: 'Fazer contrato', f: "fxContrato('" + r.id + "')" };
@@ -90,7 +92,7 @@
     R().forEach(function(r){
       var x = proximo(r), g = prog(r), m = mon(r);
       if (g && !g.atual) velhos.push(r);
-      if (x && !(g && !g.atual && pendentesAuto(r).length === 1)) add(1, 'ti-rocket', r.nome + ': ' + x.t.charAt(0).toLowerCase() + x.t.slice(1), '', x.b, x.f);
+      if (x && !(g && !g.atual && pendentesAuto(r).length === 1)) add(x.g || 1, 'ti-rocket', r.nome + ': ' + x.t.charAt(0).toLowerCase() + x.t.slice(1), '', x.b, x.f);
       if (Number(m.banco_mb) >= 400) add(0, 'ti-database', r.nome + ': banco com ' + String(m.banco_mb).replace('.', ',') + ' MB de 500 MB', 'Hora de arquivar ou passar para o plano pago.', 'Ver', "ir('cliente','" + r.slug + "')");
       if (r.status !== 'ativa') return;
       var par = ((m.painel || {}).hoteis || []).filter(function(h){ return dias(h.ultimo_acesso || r.criado_em) > 7; });
@@ -103,6 +105,7 @@
     var A = cfg.athos || {}, fa = [['cnpj', 'CNPJ'], ['endereco', 'endereço'], ['cpf', 'CPF do representante'], ['pix', 'chave PIX']].filter(function(k){ return !A[k[0]]; });
     if (fa.length) add(2, 'ti-id', 'Dados da Athos incompletos para emitir contrato', 'Faltam ' + fa.map(function(k){ return k[1]; }).join(', ') + '.', 'Preencher', 'ctConfig()');
     if ((cfg.precos || {}).pousada_sugerida) add(2, 'ti-table', 'Confirme os preços de Pousada', 'Os valores atuais são uma sugestão.', 'Conferir', 'ctConfig()');
+    R().forEach(function(r){ var c = CX(r.id); if (c && c.revogada && instalado(r)) add(2, 'ti-plug-off', r.nome + ': o cliente retirou a autorização do Supabase', 'O sistema segue no ar, mas as próximas atualizações precisam dela.', 'Ver', "ir('cliente','" + r.slug + "')"); });
     vgPend(add);
     return L.sort(function(x, y){ return x.g - y.g; });
   }
@@ -172,7 +175,7 @@
 
       (fim ? '' : '<section class="painel"><div class="cabp"><h2>Banco e acesso</h2><div class="acoes">' + vgPill(r.id) + monPill(m) + '</div></div><p class="mut">' + [r.supabase_url ? 'Projeto ' + esc(refDe(r.supabase_url)) : 'Sem banco ligado', m.banco_mb != null ? String(m.banco_mb).replace('.', ',') + ' MB de 500 MB' : '', m.coletado_em ? 'lido em ' + dt(m.coletado_em) : '', prog(r) ? (prog(r).atual ? 'programas em dia' : '<b>programas com versão nova</b>') : ''].filter(Boolean).join(' · ') + '</p><div class="acoes">' +
       (instalado(r) ? b('atualizarRede(' + i + ',this)', 'ti-refresh', 'Ler agora') : '') + (instalado(r) && !own ? b('impProgramas(' + i + ',this)', 'ti-cloud-upload', 'Publicar programas') : '') + b("ir('monitor')", 'ti-shield-check', 'Monitoramento') + b('redeForm(' + i + ')', 'ti-pencil', 'Editar cadastro') +
-      (own ? b('conectorInfo(' + i + ')', 'ti-plug', 'Conector') : '') + (prot ? '' : (r.status === 'suspensa' ? b("fxSituacao('" + r.id + "','ativa')", 'ti-player-play', 'Reativar acesso') : b("fxSituacao('" + r.id + "','suspensa')", 'ti-player-pause', 'Suspender acesso')) + b('impEncerrar(' + i + ')', 'ti-door-exit', 'Encerrar cliente', 'del')) + '</div></section>') +
+      (own ? b('conectorInfo(' + i + ')', 'ti-plug', 'Conector') : '') + (prot ? '' : (r.status === 'suspensa' ? b("fxSituacao('" + r.id + "','ativa')", 'ti-player-play', 'Reativar acesso') : b("fxSituacao('" + r.id + "','suspensa')", 'ti-player-pause', 'Suspender acesso')) + b('impEncerrar(' + i + ')', 'ti-door-exit', 'Encerrar cliente', 'del')) + '</div>' + cxPainel(r) + '</section>') +
 
       '<section class="painel"><h2>Atividade</h2><div id="cl-ev"><div class="vazio">Carregando...</div></div></section>';
   };
@@ -187,7 +190,21 @@
 
   /* ---------- cliente novo: link do Supabase e o resto sozinho ---------- */
   var NC = null;
-  var CONVITE = 'Olá! Para colocar o Prumo no ar, o banco de dados fica em uma conta de vocês, no plano gratuito. São 4 passos:\n\n1. Crie a conta em https://supabase.com (dá para entrar com o Google).\n2. Clique em New project, dê um nome, escolha a região South America (São Paulo) e crie uma senha. Guarde essa senha com vocês.\n3. No menu da organização, abra Team, clique em Invite e convide prumo@athosadm.com.br como Administrator.\n4. Responda esta mensagem com o link do projeto.\n\nOs dados são de vocês. Com o convite, a Prumo instala o sistema e dá suporte.';
+  // link que o cliente abre para autorizar o proprio Supabase; a central instala sozinha
+  var CX = function(id){ return (S.a.conexoes || {})[id]; }, cxLink = function(c){ return 'https://prumosistema.github.io/prumo/conectar/#' + c; };
+  var cxTxt = function(r, c){ return 'Olá! Este é o link para instalar o Prumo' + (r ? ' (' + r.nome + ')' : '') + ':\n' + cxLink(c) + '\n\nVocê cria uma conta gratuita no Supabase, que guarda os dados no nome de vocês, clica em Conectar e autoriza. O resto é automático e leva uns 5 minutos. No fim, você mesmo cria a senha do administrador.\n\nO link vale por 15 dias. Abra no computador, com quem vai ser o responsável pela conta.'; };
+  var CXS = { aguardando: ['Esperando o cliente conectar', 'teste'], vencida: ['Link vencido', 'bad'], senhas: ['Falta o cliente criar as senhas', 'teste'], pronto: ['Cliente conectado', 'ok'], erro: ['A instalação parou', 'bad'] };
+  function cxPill(c){ var s = CXS[c.status] || ['Instalando', 'warn']; return '<span class="pill ' + s[1] + '">' + s[0] + '</span>'; }
+  window.cxGerar = async function(id){
+    try { var x = await rpc('prumo_conexao_criar', { p_token: S.tk, p_rede: id }); await recarregar(); var r = porId(id);
+      modal('Link do cliente · ' + r.nome, '<p class="mut">Mande este link para quem vai ser o responsável pela conta. Ele autoriza e cria a senha; a central faz o resto e te avisa quando estiver no ar.</p><div class="caixa" style="word-break:break-all"><code>' + esc(cxLink(x.codigo)) + '</code></div><div class="barra-acoes"><button class="btn" id="cx-l">' + ic('ti-link') + ' Copiar só o link</button><button class="btn" id="cx-e">' + ic('ti-mail') + ' Abrir e-mail</button><button class="btn pri" id="cx-m">' + ic('ti-copy') + ' Copiar mensagem</button></div>');
+      $('cx-l').onclick = function(){ copiar(cxLink(x.codigo), 'Link copiado.'); }; $('cx-m').onclick = function(){ copiar(cxTxt(r, x.codigo), 'Mensagem copiada.'); };
+      $('cx-e').onclick = function(){ location.href = 'mailto:' + encodeURIComponent(r.contato_email || '') + '?subject=' + encodeURIComponent('Instalação do Prumo') + '&body=' + encodeURIComponent(cxTxt(r, x.codigo)); };
+    } catch (e) { toast(msgErro(e)); } };
+  window.cxCancelar = function(id){ modal('Cancelar o link', '<p class="mut">O link deixa de funcionar e a autorização guardada é apagada. O que já foi criado na conta do cliente continua lá.</p><div class="barra-acoes"><button class="btn" onclick="fecharModal()">Voltar</button><button class="btn del" id="cx-x">Cancelar o link</button></div>');
+    $('cx-x').onclick = async function(){ try { await rpc('prumo_conexao_cancelar', { p_token: S.tk, p_rede: id }); fecharModal(); await recarregar(); toast('Link cancelado.'); } catch (e) { toast(msgErro(e)); } }; };
+  window.cxPainel = function(r){ var c = CX(r.id); if (!c || (instalado(r) && !c.revogada)) return '';
+    return '<div class="caixa" style="margin-top:12px"><div class="cabp" style="margin:0"><b>Link do cliente</b>' + cxPill(c) + '</div><div class="mut">' + (c.status === 'pronto' ? 'O cliente retirou a autorização. O sistema segue no ar, mas as próximas atualizações precisam dela.' : esc(c.status === 'aguardando' ? (c.aberto ? 'Aberto em ' + dt(c.aberto) + ', ainda não conectou.' : 'Ainda não foi aberto.') + ' Vale até ' + dia(c.expira) + '.' : c.detalhe || '') + (c.org ? ' Conta: ' + esc(c.org) + '.' : '')) + '</div><div class="acoes" style="margin-top:8px"><button class="btn sm" onclick="cxGerar(\'' + r.id + '\')">' + (c.status === 'vencida' ? 'Gerar outro link' : 'Ver o link') + '</button>' + (c.status === 'pronto' ? '' : '<button class="btn sm del" onclick="cxCancelar(\'' + r.id + '\')">Cancelar</button>') + '</div></div>'; };
   function chaveErro(k, ref){
     if (!k) return '';
     if (/^(sb_secret_|sbp_)/.test(k)) return 'Essa é uma chave secreta. Use a pública (anon ou publishable) e troque essa no Supabase se ela foi enviada por mensagem.';
@@ -200,16 +217,18 @@
     var sem = R().filter(function(r){ return !proprio(r) && r.status !== 'encerrada' && r.slug !== DEMO && !instalado(r); }), pr = (S.a.propostas || []).filter(function(p){ return !p.rede_id && p.status !== 'recusada'; });
     var r0 = pre.rede && porId(pre.rede);
     modal(r0 ? 'Colocar no ar · ' + r0.nome : 'Cliente novo', '<form class="form" id="f-nc">' +
-      campo('nc-link', 'Link do Supabase do cliente', r0 ? r0.supabase_url : '', 'text', { full: true, attrs: 'autocomplete="off"', dica: 'O endereço do projeto ou o link do painel. Os dois servem.' }) + '<div class="full" id="nc-proj"></div>' +
-      campo('nc-key', 'Chave pública (API)', '', 'text', { full: true, attrs: 'autocomplete="off"', dica: 'Pode ficar vazia: com o convite aceito, a central lê sozinha.' }) + '<div class="full" id="nc-kmsg"></div>' +
       (r0 ? '' : '<div class="campo full"><label for="nc-de">Cliente</label><select id="nc-de"><option value="">Preencher agora</option>' + (sem.length ? '<optgroup label="Já cadastrado, sem banco">' + sem.map(function(r){ return '<option value="r:' + r.id + '">' + esc(r.nome) + '</option>'; }).join('') + '</optgroup>' : '') + (pr.length ? '<optgroup label="Da proposta">' + pr.map(function(p){ return '<option value="p:' + p.id + '">' + esc(propNome(p) + ' · ' + p.numero) + '</option>'; }).join('') + '</optgroup>' : '') + '</select></div>') +
-      '<div class="full" id="nc-dados"></div><div class="full" id="nc-msg"></div>' +
-      '<div class="full barra-acoes">' + (r0 ? '' : '<button type="submit" class="btn" data-so="1">Só cadastrar</button>') + '<button class="btn pri" type="submit">' + ic('ti-rocket') + ' Colocar no ar</button></div></form>');
+      '<div class="full" id="nc-dados"></div><div class="campo full"><label for="nc-via">Banco de dados</label><select id="nc-via"><option value="link">O cliente conecta por um link (recomendado)</option><option value="ref">Já tenho o link do projeto no Supabase</option></select><div class="mut" id="nc-vt" style="margin-top:6px"></div></div>' +
+      '<div class="full form" id="nc-ref" hidden>' + campo('nc-link', 'Link do projeto no Supabase', r0 ? r0.supabase_url : '', 'text', { full: true, attrs: 'autocomplete="off"', dica: 'O endereço do projeto ou o link do painel. Os dois servem.' }) + '<div class="full" id="nc-proj"></div>' +
+      campo('nc-key', 'Chave pública (API)', '', 'text', { full: true, attrs: 'autocomplete="off"', dica: 'Pode ficar vazia: se a Prumo já tem acesso ao projeto, a central lê sozinha.' }) + '<div class="full" id="nc-kmsg"></div></div><div class="full" id="nc-msg"></div>' +
+      '<div class="full barra-acoes">' + (r0 ? '' : '<button type="submit" class="btn" data-so="1">Só cadastrar</button>') + '<button class="btn pri" type="submit" id="nc-ok"></button></div></form>');
+    $('nc-via').onchange = via; via();
     if ($('nc-de')) { $('nc-de').value = NC.alvo; $('nc-de').onchange = function(){ NC.alvo = this.value; alvo(); }; }
     $('nc-link').oninput = function(){ projeto(); chave(); }; $('nc-key').oninput = chave;
     $('f-nc').addEventListener('submit', enviar);
-    alvo(); projeto(); buscar();
+    alvo();
   };
+  function via(){ var l = $('nc-via').value === 'link'; $('nc-ref').hidden = l; $('nc-vt').textContent = l ? 'Ele cria a conta gratuita, autoriza e define a senha. A central cria o banco e instala sozinha.' : 'Use quando o projeto já existe e a Prumo é membro dele.'; $('nc-ok').innerHTML = l ? ic('ti-link') + ' Gerar o link' : ic('ti-rocket') + ' Colocar no ar'; if (!l && NC.lista === null && !NC.busca) { NC.busca = true; buscar(); } }
   function chave(){ var e = chaveErro($('nc-key').value.trim(), refDe($('nc-link').value)); $('nc-kmsg').innerHTML = e ? '<div class="erro">' + esc(e) + '</div>' : ''; return e; }
   async function buscar(){
     NC.lista = null; NC.erro = ''; projeto();
@@ -230,7 +249,7 @@
     else if (NC.erro) h = '<div class="erro">' + esc(NC.erro) + '</div>';
     else if (!ref) {
       var L = NC.lista.filter(function(x){ return !x.central && !x.rede; });
-      h = L.length ? '<div class="mut" style="margin-bottom:6px">Projetos novos que já convidaram a Prumo:</div>' + L.map(function(x){ return '<button type="button" class="btn sm" data-ref="' + esc(x.ref) + '">' + esc(x.nome) + '</button>'; }).join(' ') : '<div class="mut">Nenhum projeto novo convidou a Prumo ainda. <button type="button" class="lk" data-cv="1">Copiar o passo a passo para o cliente</button></div>';
+      h = L.length ? '<div class="mut" style="margin-bottom:6px">Projetos novos em que a Prumo é membro:</div>' + L.map(function(x){ return '<button type="button" class="btn sm" data-ref="' + esc(x.ref) + '">' + esc(x.nome) + '</button>'; }).join(' ') : '<div class="mut">A Prumo não é membro de nenhum projeto novo. <button type="button" class="lk" data-cv="1">Mandar o link para o cliente</button></div>';
     }
     else if (ref === CENTRAL || (p && p.central)) h = '<div class="erro">Esse é o banco da própria central Prumo.</div>';
     else if (p && p.rede && p.rede !== dono) h = '<div class="erro">Esse projeto já é o banco de ' + esc(p.rede) + '.</div>';
@@ -238,9 +257,9 @@
       var av = (p.regiao && p.regiao !== 'sa-east-1' ? 'A região é ' + p.regiao + ', não São Paulo: o sistema fica mais lento. ' : '') + (p.situacao && p.situacao !== 'ACTIVE_HEALTHY' ? 'O projeto ainda não está pronto (' + p.situacao + ').' : '');
       h = '<div class="okmsg" style="margin:0">Acesso confirmado: <b>' + esc(p.nome) + '</b>.</div>' + (av ? '<div class="aviso" style="margin:8px 0 0">' + ic('ti-alert-triangle') + '<div>' + esc(av) + '</div></div>' : '');
     }
-    else h = '<div class="aviso" style="margin:0">' + ic('ti-user-x') + '<div>A Prumo ainda não tem acesso a esse projeto. O cliente precisa convidar <b>prumo@athosadm.com.br</b>.<br><button type="button" class="lk" data-cv="1">Copiar o passo a passo para o cliente</button> · <button type="button" class="lk" data-de="1">Já convidou, conferir de novo</button></div></div>';
+    else h = '<div class="aviso" style="margin:0">' + ic('ti-user-x') + '<div>A Prumo não tem acesso a esse projeto.<br><button type="button" class="lk" data-cv="1">Mandar o link para o cliente</button> · <button type="button" class="lk" data-de="1">Conferir de novo</button></div></div>';
     el.innerHTML = h;
-    el.onclick = function(e){ var b = e.target.closest('button'); if (!b) return; if (b.dataset.ref) { $('nc-link').value = 'https://' + b.dataset.ref + '.supabase.co'; projeto(); } else if (b.dataset.cv) copiar(CONVITE, 'Passo a passo copiado.'); else if (b.dataset.de) buscar(); };
+    el.onclick = function(e){ var b = e.target.closest('button'); if (!b) return; if (b.dataset.ref) { $('nc-link').value = 'https://' + b.dataset.ref + '.supabase.co'; projeto(); } else if (b.dataset.cv) { $('nc-via').value = 'link'; via(); } else if (b.dataset.de) buscar(); };
   }
   function alvo(){
     var a = NC.alvo, el = $('nc-dados');
@@ -261,10 +280,10 @@
     $('nc-hs').onclick = function(e){ var b = e.target.closest('[data-x]'); if (!b) return; if (b.dataset.x === '+') NC.hoteis.push({ nome: '', aptos: '' }); else NC.hoteis.splice(+b.dataset.x, 1); dados(); };
   }
   async function enviar(ev){
-    ev.preventDefault(); var so = ev.submitter && ev.submitter.dataset.so, m = $('nc-msg'), ref = refDe($('nc-link').value), key = $('nc-key').value.trim(), p = achado(), a = NC.alvo, id = null;
+    ev.preventDefault(); var so = ev.submitter && ev.submitter.dataset.so, m = $('nc-msg'), link = $('nc-via').value === 'link', ref = link ? null : refDe($('nc-link').value), key = link ? '' : $('nc-key').value.trim(), p = link ? null : achado(), a = NC.alvo, id = null;
     function erro(t){ m.innerHTML = '<div class="erro">' + esc(t) + '</div>'; }
-    if (!so) { if (!ref) return erro('Cole o link do projeto do Supabase.'); if (!p) return erro('A Prumo ainda não tem acesso a esse projeto. Peça o convite ou use "Só cadastrar".'); if (p.central) return erro('Esse é o banco da própria central.'); }
-    if (chave()) return erro('Confira a chave.');
+    if (!so && !link) { if (!ref) return erro('Cole o link do projeto do Supabase.'); if (!p) return erro('A Prumo não tem acesso a esse projeto. Escolha mandar o link para o cliente.'); if (p.central) return erro('Esse é o banco da própria central.'); }
+    if (!link && chave()) return erro('Confira a chave.');
     var bts = ev.target.querySelectorAll('.barra-acoes .btn'); bts.forEach(function(b){ b.disabled = true; }); m.innerHTML = '<div class="mut">Cadastrando...</div>';
     try {
       if (a.indexOf('r:') === 0) id = a.slice(2);
@@ -283,13 +302,13 @@
         NC.alvo = 'r:' + id; // se algo falhar depois daqui, nao cadastra de novo
       }
       await carregar();
-      if (so) { fecharModal(); ir('cliente', porId(id).slug); toast('Cliente cadastrado.'); } else { ir('cliente', porId(id).slug); rodar(id, ref); }
+      if (so) { fecharModal(); ir('cliente', porId(id).slug); toast('Cliente cadastrado.'); } else if (link) { ir('cliente', porId(id).slug); await cxGerar(id); } else { ir('cliente', porId(id).slug); rodar(id, ref); }
     } catch (e) { erro(msgErro(e)); bts.forEach(function(b){ b.disabled = false; }); }
   }
 
   window.fxAr = function(id){
     var r = porId(id), au = (S.a.auto || {})[id];
-    if (!instalado(r) && !(au && au.status === 'andando' && Date.now() - new Date(au.em) < 6e5)) return clienteNovo({ rede: id });
+    if (!instalado(r) && !(au && au.status === 'andando' && Date.now() - new Date(au.em) < 6e5)) return CX(id) && CX(id).status !== 'vencida' ? cxGerar(id) : clienteNovo({ rede: id });
     modal('Concluir implantação · ' + r.nome, '<p class="mut">A central vai fazer agora, sozinha:</p><ul>' + pendentesAuto(r).map(function(p){ return '<li>' + esc(p.t) + '</li>'; }).join('') + '</ul><div class="barra-acoes"><button class="btn" onclick="fecharModal()">Cancelar</button><button class="btn pri" id="ar-ok">' + ic('ti-rocket') + ' Concluir</button></div>');
     $('ar-ok').onclick = function(){ rodar(id, null); };
   };
@@ -380,7 +399,7 @@
   };
 
   /* ---------- atividade ---------- */
-  var EV = { login: 'Entrou no Console', entrada_bloqueada: 'Tentativas de entrada bloqueadas', segundo_codigo_ligado: 'Segundo código ligado', segundo_codigo_desligado: 'Segundo código desligado', codigo_reserva_usado: 'Código de reserva usado', aviso_ligado: 'Avisos ligados num aparelho', vigia_ligado: 'Vigia ligado', vigia_desligado: 'Vigia desligado', backup_refeito: 'Cópia de segurança refeita', acesso_configurado: 'Acesso configurado', senha_trocada: 'Senha trocada', rede_criada: 'Cliente cadastrado', rede_editada: 'Cadastro editado', cadastro_extra: 'Produto e hotéis do cadastro', rede_excluida: 'Cliente excluído da lista', rede_ativa: 'Acesso reativado', rede_suspensa: 'Acesso suspenso', rede_teste: 'Voltou para teste', cliente_encerrado: 'Cliente encerrado', token_trocado: 'Token do conector trocado', endereco: 'Endereço alterado',
+  var EV = { conexao_link: 'Link do cliente gerado', conexao_autorizada: 'Cliente conectou o Supabase', conexao_projeto: 'Banco do cliente criado', conexao_pronta: 'Cliente no ar pelo link', conexao_erro: 'Instalação pelo link parou', conexao_cancelada: 'Link do cliente cancelado', conexao_revogada: 'Cliente retirou a autorização', login: 'Entrou no Console', entrada_bloqueada: 'Tentativas de entrada bloqueadas', segundo_codigo_ligado: 'Segundo código ligado', segundo_codigo_desligado: 'Segundo código desligado', codigo_reserva_usado: 'Código de reserva usado', aviso_ligado: 'Avisos ligados num aparelho', vigia_ligado: 'Vigia ligado', vigia_desligado: 'Vigia desligado', backup_refeito: 'Cópia de segurança refeita', acesso_configurado: 'Acesso configurado', senha_trocada: 'Senha trocada', rede_criada: 'Cliente cadastrado', rede_editada: 'Cadastro editado', cadastro_extra: 'Produto e hotéis do cadastro', rede_excluida: 'Cliente excluído da lista', rede_ativa: 'Acesso reativado', rede_suspensa: 'Acesso suspenso', rede_teste: 'Voltou para teste', cliente_encerrado: 'Cliente encerrado', token_trocado: 'Token do conector trocado', endereco: 'Endereço alterado',
     hotel_adicionado: 'Hotel adicionado', hotel_editado: 'Hotel editado', hotel_lixeira: 'Hotel para a lixeira', hotel_restaurado: 'Hotel restaurado', hotel_excluido: 'Hotel excluído de vez', sync_manual: 'Leitura manual', proposta_criada: 'Proposta criada', proposta_editada: 'Proposta editada', proposta_excluida: 'Proposta excluída', proposta_enviada: 'Proposta enviada', proposta_aceita: 'Proposta aceita', proposta_recusada: 'Proposta recusada', proposta_rascunho: 'Proposta voltou a rascunho', proposta_virou_cliente: 'Proposta virou cliente', precos_salvos: 'Tabela de preços salva',
     contrato_gravado: 'Contrato gravado', contrato_enviado: 'Contrato enviado', contrato_assinado: 'Contrato assinado', contrato_rascunho: 'Contrato voltou a rascunho', contrato_cancelado: 'Contrato cancelado', contrato_encerrado: 'Contrato encerrado', contrato_aptos: 'Apartamentos contratados', demo_criada: 'Demonstração liberada', instalador: 'Estrutura lida do Vale Verde', instalador_entregue: 'Instalador entregue', auto_instalar_inicio: 'Instalação automática começou', auto_instalar_pronto: 'Instalação automática concluída', auto_instalar_erro: 'Instalação automática falhou',
     programas_coletar: 'Programas lidos do Vale Verde', programas_publicar: 'Programas publicados', publicada_no_app: 'Endereço e códigos publicados', monitor_ligado: 'Monitoramento ligado', monitor_desligado: 'Monitoramento parado', monitor_parear: 'Vínculo refeito', monitor_aceito: 'Estrutura aceita', monitor_aceitar: 'Estrutura aceita', suporte_entrar: 'Entrou como suporte', token_validade: 'Validade do token anotada' };
