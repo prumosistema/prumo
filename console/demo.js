@@ -1,33 +1,13 @@
 /* Prumo Console: demonstracoes com codigo de 14 dias no Grupo Vale Verde.
    Usa a central: prumo_demos, prumo_demo_criar, prumo_demo_ajustar. */
 (function(){
-  var DM = null, carregando = false;
+  var DM = null;
+  AO_CARREGAR.push(function(a){ DM = a.demos; });
+  VISTAS.demos = vDemos;
   var PLAY = 'https://play.google.com/store/apps/details?id=app.prumo.manutencao';
   var ENTRADA = 'https://prumo-app.prumo-4cc.workers.dev/';
 
-  var ref = document.querySelector('.nav[data-v="contratos"]') || document.querySelector('.nav[data-v="implantar"]') || document.querySelector('.nav[data-v="redes"]');
-  var bt = document.createElement('button');
-  bt.className = 'nav'; bt.dataset.v = 'demos';
-  bt.innerHTML = '<i class="ti ti-player-play" aria-hidden="true"></i> Demonstrações';
-  if (ref) ref.insertAdjacentElement('afterend', bt);
-  bt.addEventListener('click', function(){
-    S.v = 'demos';
-    document.querySelectorAll('.nav[data-v]').forEach(function(x){ x.classList.toggle('on', x === bt); });
-    render();
-  });
-  document.querySelectorAll('.nav[data-v]').forEach(function(b){ if (b !== bt) b.addEventListener('click', function(){ bt.classList.remove('on'); }); });
-  var renderAntes = window.render;
-  window.render = function(){
-    if (S.v === 'demos') { $('vista').innerHTML = vDemos(); carregarDm(); return; }
-    renderAntes();
-  };
-
-  async function carregarDm(){
-    if (carregando || !S.tk) return; carregando = true;
-    try { DM = await rpc('prumo_demos', { p_token: S.tk }); } catch (e) { toast(msgErro(e)); }
-    carregando = false;
-    if (S.v === 'demos') $('vista').innerHTML = vDemos();
-  }
+  async function carregarDm(){ await recarregar(); }
   function quando(v){ return v ? dt(v) : '—'; }
   function situacao(d){
     if (d.bloqueado) return ['off', 'Bloqueado'];
@@ -35,6 +15,11 @@
     if (falta <= 0) return ['off', 'Expirado'];
     if (!d.usos) return ['teste', 'Ainda não entrou'];
     return falta <= 3 ? ['warn', 'Termina em ' + Math.ceil(falta) + ' dia(s)'] : ['ok', 'Ativo · ' + Math.ceil(falta) + ' dias'];
+  }
+
+  function acaoVenda(d){
+    var l = (S.a.demo_leads || {})[d.id]; if (!l) return '';
+    var p = fxPropDoLead(l); return '<button class="btn sm" onclick="' + (p ? 'propostaForm(' + p.id + ')' : 'fxContato(' + l + ')') + '">' + (p ? 'Proposta' : 'Contato') + '</button>';
   }
 
   function vDemos(){
@@ -56,12 +41,12 @@
           '<td><b style="letter-spacing:2px">' + esc(d.numero) + '</b><div class="sync">' + esc(d.origem === 'console' ? 'criado no Console' : 'pedido no site') + '</div></td>' +
           '<td><span class="pill ' + s[0] + '">' + esc(s[1]) + '</span></td><td>' + quando(d.criado_em) + '</td><td>' + quando(d.expira_em) + '</td>' +
           '<td class="n">' + n(d.usos) + '</td><td>' + quando(d.ultimo_uso) + '</td>' +
-          '<td><div style="display:flex;flex-direction:column;gap:4px;align-items:stretch"><button class="btn sm" onclick="dmEnviar(' + i + ')">Mensagem</button>' +
+          '<td><div style="display:flex;flex-direction:column;gap:4px;align-items:stretch">' + acaoVenda(d) + '<button class="btn sm" onclick="dmEnviar(' + i + ')">Mensagem</button>' +
           '<button class="btn sm" onclick="dmAjustar(' + i + ',\'estender\')">+14 dias</button>' +
           (d.bloqueado ? '<button class="btn sm" onclick="dmAjustar(' + i + ',\'liberar\')">Liberar</button>' : '<button class="btn sm del" onclick="dmAjustar(' + i + ',\'bloquear\')">Bloquear</button>') + '</div></td></tr>';
       }).join('') + '</tbody></table></div>' : '<div class="vazio">Nenhum pedido de demonstração ainda. O formulário fica no site da Prumo, e você também pode criar um código aqui.</div>';
     return topo + aviso + kp + '<section class="painel" style="margin-top:14px">' + tab +
-      '<p style="font-size:13px;color:var(--mut);margin-top:10px">Pedidos feitos no site também entram em Contatos do site. Um e-mail só ganha um código a cada 30 dias.</p></section>';
+      '<p style="font-size:13px;color:var(--mut);margin-top:10px">Pedidos feitos no site também entram em Contatos, já com uma proposta calculada. Um e-mail só ganha um código a cada 30 dias.</p></section>';
   }
 
   window.dmForm = function(){

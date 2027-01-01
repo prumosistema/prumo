@@ -1,29 +1,9 @@
 /* Prumo Console: monitoramento dos bancos dos clientes e alertas.
    Usa as funcoes da central prumo_monitor*, prumo_alerta_resolver. */
 (function(){
-  var MON = null, SUP = [], carregando = false;
-
-  // botao no menu, logo depois de Redes
-  var redes = document.querySelector('.nav[data-v="redes"]');
-  var bt = document.createElement('button');
-  bt.className = 'nav'; bt.dataset.v = 'monitor';
-  bt.innerHTML = '<i class="ti ti-shield-check" aria-hidden="true"></i> Monitoramento <span id="mon-badge" class="pill bad" style="margin-left:auto;display:none"></span>';
-  if (redes) redes.insertAdjacentElement('afterend', bt);
-  bt.addEventListener('click', function(){
-    S.v = 'monitor';
-    document.querySelectorAll('.nav[data-v]').forEach(function(x){ x.classList.toggle('on', x === bt); });
-    render();
-  });
-  document.querySelectorAll('.nav[data-v]').forEach(function(b){
-    if (b !== bt) b.addEventListener('click', function(){ bt.classList.remove('on'); });
-  });
-
-  // render original + a nova vista
-  var renderOriginal = window.render;
-  window.render = function(){
-    if (S.v === 'monitor') { $('vista').innerHTML = vMonitor(); carregarMonitor(); return; }
-    renderOriginal();
-  };
+  var MON = null, SUP = [];
+  AO_CARREGAR.push(function(a){ MON = a.monitor; SUP = a.suporte || []; (MON.alertas || []).forEach(function(x){ x.titulo = String(x.titulo).replace('nao instalado', 'não instalado'); }); });
+  VISTAS.monitor = vMonitor;
 
   var ST = {
     ok: ['ok', 'Tudo certo'],
@@ -39,6 +19,7 @@
     return r.status || 'aguardando';
   }
   function pill(s){ var m = ST[s] || ['off', s]; return '<span class="pill ' + m[0] + '">' + esc(m[1]) + '</span>'; }
+  window.monPill = function(m){ return pill(estado(m)); };
   function lista(t, arr){
     if (!arr || !arr.length) return '';
     return '<div style="margin-top:10px"><b style="font-size:13px">' + esc(t) + '</b><ul style="margin:6px 0 0;padding-left:18px;font-size:13px">' +
@@ -56,7 +37,7 @@
     if (r.plano || r.valor_licenca || r.cuidado_ate) {
       lic = '<p style="font-size:14px;margin-top:8px">Licença: ' + esc(r.plano || '—') +
         (r.valor_licenca ? ' · R$ ' + Number(r.valor_licenca).toLocaleString('pt-BR') : '') +
-        (r.cuidado_ate ? ' · cuidado até ' + new Date(r.cuidado_ate).toLocaleDateString('pt-BR') : '') + '</p>';
+        (r.cuidado_ate ? ' · cuidado até ' + dia(r.cuidado_ate) : '') + '</p>';
     }
     if (!p || !p.hoteis || !p.hoteis.length) return lic;
     var cad = {}; (r.hoteis || []).forEach(function(x){ cad[x.slug] = x; });
@@ -83,23 +64,7 @@
       (p.hoteis[0] && p.hoteis[0].aparelhos == null ? ' (o banco desta rede ainda não informa; entra na próxima atualização do monitor dela)' : '') + '.</p>';
   }
 
-  function badge(){
-    var b = $('mon-badge'); if (!b || !MON) return;
-    var n = (MON.alertas || []).length;
-    b.textContent = n; b.style.display = n ? 'inline-flex' : 'none';
-  }
-
-  async function carregarMonitor(silencioso){
-    if (carregando || !S.tk) return; carregando = true;
-    try {
-      var res = await Promise.all([rpc('prumo_monitor', { p_token: S.tk }), rpc('prumo_suporte_lista', { p_token: S.tk }).catch(function(){ return []; })]);
-      MON = res[0]; SUP = res[1] || [];
-    }
-    catch (e) { if (!silencioso) toast(msgErro(e)); }
-    carregando = false; badge();
-    if (S.v === 'monitor') $('vista').innerHTML = vMonitor();
-  }
-  window.carregarMonitor = carregarMonitor;
+  async function carregarMonitor(){ await recarregar(); }
 
   function vMonitor(){
     var topo = '<div class="topo"><div><h1>Monitoramento</h1><p>A central lê a estrutura do banco de cada rede a cada 6 horas e avisa se alguém alterou o sistema ou desfez o vínculo.</p></div>' +
@@ -117,7 +82,7 @@
       var s = estado(r), c = r.contagem || {}, d = r.diferencas || {};
       var ddl = (r.ddl_recentes || []).slice(0, 5).map(function(x){ return dt(x.em) + ' · ' + x.comando + ' ' + (x.objeto || '') + ' · ' + (x.papel || ''); });
       return '<article class="painel" style="margin-top:14px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center">' +
-        '<h2 style="margin:0">' + esc(r.nome) + '</h2>' + pill(s) + '</div>' +
+        '<h2 style="margin:0"><a href="#cliente/' + esc(r.slug) + '">' + esc(r.nome) + '</a></h2>' + pill(s) + '</div>' +
         (r.monitorar ? '<p style="font-size:14px;color:var(--mut);margin-top:8px">Última leitura: ' + dt(r.coletado_em) + ' · Último contato bom: ' + dt(r.ultimo_ok) +
           (r.banco_mb != null ? ' · Banco: ' + String(r.banco_mb).replace('.', ',') + ' MB de 500 MB' : '') +
           (c.tabelas ? ' · ' + c.tabelas + ' tabelas, ' + c.funcoes + ' funções' : '') +
@@ -128,7 +93,7 @@
           (ddl.length ? lista('Últimas mudanças registradas no banco', ddl) : '')
         : '<p style="font-size:14px;color:var(--mut);margin-top:8px">Esta rede não está sendo monitorada. Antes de ligar, instale o monitoramento no banco dela.</p>') +
         '<div class="acoes" style="margin-top:12px">' +
-        (r.ligado ? '<button class="btn sm esc" onclick="monSuporte(' + i + ')"><i class="ti ti-lifebuoy" aria-hidden="true"></i> Entrar como suporte</button>' : '') +
+        (r.ligado ? '<button class="btn sm esc" onclick="monSuporte(\'' + r.rede_id + '\')"><i class="ti ti-lifebuoy" aria-hidden="true"></i> Entrar como suporte</button>' : '') +
         (r.monitorar
           ? (s === 'alterado' ? '<button class="btn sm" onclick="monAceitar(' + i + ')"><i class="ti ti-check" aria-hidden="true"></i> Aceitar estrutura atual</button>' : '') +
             '<button class="btn sm" onclick="monLigar(' + i + ',false)"><i class="ti ti-player-pause" aria-hidden="true"></i> Parar de monitorar</button>'
@@ -150,7 +115,7 @@
     if (!cf.configurado) {
       return h + '<p style="font-size:14px;margin-top:10px">O plano grátis atende até 100.000 pedidos por dia, somando todos os endereços athosadm.com.br/prumo. Para a central acompanhar, falta um token de leitura do Cloudflare:</p>' +
         '<ol style="font-size:14px;margin:6px 0 0;padding-left:18px"><li>No Cloudflare da Prumo, em <b>Manage Account › Account API Tokens</b>, crie um token com a permissão <b>Account Analytics: Read</b>.</li>' +
-        '<li>No Supabase da central, em <b>Project Settings › Vault</b>, guarde o token com o nome <code>prumo_cloudflare_token</code>.</li>' +
+        '<li>No Supabase da central, em <b>Integrations › Vault</b>, guarde o token com o nome <code>prumo_cloudflare_token</code>.</li>' +
         '<li>A leitura passa a rodar sozinha a cada hora e avisa aqui quando passar de 80% do limite.</li></ol></section>';
     }
     var hoje = D[0] && D[0].dia === new Date().toISOString().slice(0, 10) ? Number(D[0].pedidos) : 0, pct = Math.min(100, Math.round(hoje / lim * 100));
@@ -213,8 +178,8 @@
     } catch (e) { toast(msgErro(e)); }
   };
 
-  window.monSuporte = function(i){
-    var r = MON.redes[i];
+  window.monSuporte = function(id){
+    var r = MON.redes.filter(function(x){ return x.rede_id === id; })[0];
     var op = '<option value="portal">Prumo Controle (Dashboard da rede)</option>' +
       (r.hoteis || []).map(function(h){ return '<option value="h:' + esc(h.slug) + '">' + esc(h.nome) + '</option>'; }).join('');
     modal('Entrar como suporte', '<div class="aviso info"><i class="ti ti-info-circle" aria-hidden="true"></i><div>Você entra como <b>Suporte Prumo</b>, com perfil de administrador. O acesso vale pelas horas escolhidas e fica registrado aqui e no banco de <b>' + esc(r.nome) + '</b>.</div></div>' +
@@ -245,7 +210,7 @@
         var qc = cod ? 'c=' + encodeURIComponent(cod) : '';
         var url = tipo === 'portal' ? base + 'index.html' + (qc ? '?' + qc : '') + '#dashboard&suporte=' + a.token : base + 'index.html?hotel=' + encodeURIComponent(hotel) + (qc ? '&' + qc : '') + '#suporte=' + a.token;
         if (janela) janela.location.href = url; else location.href = url;
-        fecharModal(); carregarMonitor(true);
+        fecharModal(); carregarMonitor();
       } catch (e) {
         if (janela) janela.close();
         msg.textContent = msgErro(e); this.disabled = false;
@@ -253,11 +218,4 @@
     };
   };
 
-  // atualiza o contador de alertas depois do login e a cada 10 minutos
-  setInterval(function(){ if (S.tk) carregarMonitor(true); }, 600000);
-  var tentativas = 0, espera = setInterval(function(){
-    tentativas++;
-    if (S.tk && !$('app').classList.contains('hide')) { clearInterval(espera); carregarMonitor(true); }
-    if (tentativas > 600) clearInterval(espera);
-  }, 1000);
 })();
